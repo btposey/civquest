@@ -18,7 +18,7 @@ Feature: Dangers
   @planned
   Scenario: Powder snow
     Then agents treat powder snow as a hazard
-    Unless they wear boots crafted from rabbit leather
+    But an agent wearing boots crafted from rabbit leather may cross it
     # cq-7rf.1
 
   @planned
