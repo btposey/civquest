@@ -1,6 +1,8 @@
 package system1
 
-// The finished cabin's doorway and windows (cq-8jf; user: favour protection). An opening that
+// The finished cabin's doorway and windows (cq-8jf; user: favour protection). The night is spent
+// inside (cq-zjv): the agent walks into a cell clear of the doorway, the door is shut (the mod
+// shuts what a walk opened once the body is out of it) or blocked, and a rest is declared. An opening that
 // cannot be fitted is blocked with a temporary block. What is temporary is read off the world
 // against the cabin template, the only record of it: a solid block standing where the template
 // draws a fitting. It is replaced when the fitting is held or can be made; the doorway is
@@ -8,7 +10,9 @@ package system1
 // is no trap: recovery leaves by the doorway and never through the walls.
 
 import (
+	"log"
 	"math"
+	"strings"
 
 	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
@@ -44,6 +48,7 @@ type openingCell struct {
 	At    *civquestv1.BlockPosProto
 	Stand openingStands
 	Block string
+	Ajar  bool // a fitting standing open
 }
 
 type openingView struct {
@@ -58,6 +63,16 @@ func (o openingView) any(s openingStands) bool {
 		}
 	}
 	return false
+}
+
+// closed reports that nothing gets through the opening: every cell blocked or fitted and shut.
+func (o openingView) closed() bool {
+	for _, c := range o.Cells {
+		if c.Stand != standsTemporary && (c.Stand != standsFitting || c.Ajar) {
+			return false
+		}
+	}
+	return len(o.Cells) > 0
 }
 
 // collides reports that the body is too near a cell of the opening to hang its fitting.
@@ -81,6 +96,7 @@ func lookAtOpenings(frame *civquestv1.TelemetryFrame, pos *civquestv1.Vec3, site
 			switch {
 			case b != nil && blueprints.FillsOpening(o.State, b.BlockId):
 				c.Stand, c.Block = standsFitting, b.BlockId
+				c.Ajar = strings.Contains(b.BlockStateString, "open=true")
 			case b != nil && isSuffocatingBlock(b.BlockId):
 				c.Stand, c.Block = standsTemporary, b.BlockId
 			case b != nil || sampledAround(pos, c.At):
@@ -110,6 +126,51 @@ func insideCabin(pos *civquestv1.Vec3, site *civquestv1.BlockPosProto) bool {
 	return intAbs(c.X-int(site.X)) <= 1 && intAbs(c.Z-int(site.Z)) <= 1 && c.Y >= int(site.Y) && c.Y <= int(site.Y)+2
 }
 
+// byCabin reports that pos is near enough the cabin at site for its doorway to be worked on.
+func byCabin(pos *civquestv1.Vec3, site *civquestv1.BlockPosProto) bool {
+	return math.Hypot(pos.X-float64(site.X)-0.5, pos.Z-float64(site.Z)-0.5) <= tendRange &&
+		math.Abs(pos.Y-float64(site.Y)) <= 4
+}
+
+// cabinRoom is where to stand for the night, as offsets from the centre in the order sought:
+// the middle, then away from the doorway. The cell just inside it is not one of them.
+var cabinRoom = [...][2]int32{{0, 0}, {0, -1}, {-1, 0}, {1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}
+
+// roomCell is the first cell of cabinRoom that nobody else stands in and nothing fills.
+func roomCell(frame *civquestv1.TelemetryFrame, site *civquestv1.BlockPosProto) *civquestv1.Vec3 {
+	for _, d := range cabinRoom {
+		x, y, z := site.X+d[0], site.Y+1, site.Z+d[1]
+		if b := FindVisibleBlockAt(frame, x, y, z); b != nil && isSuffocatingBlock(b.BlockId) {
+			continue
+		}
+		if !playerIn(frame, func(p *civquestv1.Vec3) bool {
+			c := ladderCell(p)
+			return c.X == int(x) && c.Z == int(z)
+		}) {
+			return &civquestv1.Vec3{X: float64(x) + 0.5, Y: float64(y), Z: float64(z) + 0.5}
+		}
+	}
+	return cabinCentre(site)
+}
+
+// playerIn reports another settler or player in view whose position satisfies at.
+func playerIn(frame *civquestv1.TelemetryFrame, at func(*civquestv1.Vec3) bool) bool {
+	for _, e := range frame.GetVisibleEntities() {
+		if e.GetEntityType() == "minecraft:player" && e.GetPosition() != nil && at(e.GetPosition()) {
+			return true
+		}
+	}
+	return false
+}
+
+// atDoorway reports someone in the doorway or just outside it, who is not to be walled out.
+func atDoorway(frame *civquestv1.TelemetryFrame, site *civquestv1.BlockPosProto) bool {
+	return playerIn(frame, func(p *civquestv1.Vec3) bool {
+		south := p.Z - float64(site.Z)
+		return south > 1.7 && south < 5 && math.Abs(p.X-float64(site.X)-0.5) < 2 && math.Abs(p.Y-float64(site.Y+1)) < 2
+	})
+}
+
 func cabinCentre(site *civquestv1.BlockPosProto) *civquestv1.Vec3 {
 	return &civquestv1.Vec3{X: float64(site.X) + 0.5, Y: float64(site.Y + 1), Z: float64(site.Z) + 0.5}
 }
@@ -118,32 +179,36 @@ func cabinDoorstep(site *civquestv1.BlockPosProto) *civquestv1.Vec3 {
 	return &civquestv1.Vec3{X: float64(site.X) + 0.5, Y: float64(site.Y), Z: float64(site.Z+doorstepOut) + 0.5}
 }
 
+// tendMarkTicks is how long a failed cell is remembered: the night, or the day, it failed in.
+const tendMarkTicks = int64(12000)
+
 // tendMark is the asks that failed: none is made again until what it depends on has changed,
 // the time of day for a block and the timber held for a craft.
 type tendMark struct {
-	// Cells holds every cell that failed (the doorway's two and the windows), not just the last,
-	// or two refused cells are asked about in turn for ever.
-	Cells      [4]lightPos3
+	// Cells holds every cell that failed (the doorway's two, the windows and the way in), not
+	// just the last, or two refused cells are asked about in turn for ever.
+	Cells      [6]lightPos3
 	Sheltering bool
+	Since      int64 // tick of the first of them
 	Timber     int32 // one more than the timber held when a craft failed, 0 none
 }
 
-func (m tendMark) has(at *civquestv1.BlockPosProto, sheltering bool) bool {
+func (m tendMark) has(at *civquestv1.BlockPosProto, sheltering bool, tick int64) bool {
 	cell := lightSite(at)
 	for _, c := range m.Cells {
-		if c == cell && c.Set && m.Sheltering == sheltering {
+		if c == cell && c.Set && m.Sheltering == sheltering && tick-m.Since < tendMarkTicks {
 			return true
 		}
 	}
 	return false
 }
 
-// add marks a cell, dropping the oldest when full and all of them when the time of day turned.
-func (m *tendMark) add(at *civquestv1.BlockPosProto, sheltering bool) {
-	if m.Sheltering != sheltering {
-		m.Cells, m.Sheltering = [4]lightPos3{}, sheltering
+// add marks a cell, dropping the oldest when full and all of them once they are out of date.
+func (m *tendMark) add(at *civquestv1.BlockPosProto, sheltering bool, tick int64) {
+	if m.Sheltering != sheltering || m.Cells[0] == (lightPos3{}) || tick-m.Since >= tendMarkTicks {
+		m.Cells, m.Sheltering, m.Since = [6]lightPos3{}, sheltering, tick
 	}
-	if m.has(at, sheltering) {
+	if m.has(at, sheltering, tick) {
 		return
 	}
 	copy(m.Cells[1:], m.Cells[:])
@@ -201,7 +266,7 @@ func (lw *fsmWorld) shelterMoveLocked(t cabinTend) tendMove {
 	}
 	site := s.ShelterPos
 	if !s.cabinCompleteLocked() || site == nil ||
-		math.Hypot(pos.X-float64(site.X)-0.5, pos.Z-float64(site.Z)-0.5) > tendRange || math.Abs(pos.Y-float64(site.Y)) > 4 {
+		!byCabin(pos, site) {
 		return tendMove{}
 	}
 	// With a bed elsewhere the night is not spent here, so the way is not shut.
@@ -210,22 +275,21 @@ func (lw *fsmWorld) shelterMoveLocked(t cabinTend) tendMove {
 	openings := lookAtOpenings(frame, pos, site)
 	held := heldItemIDs(frame.Status.Inventory)
 	inv := inspectBootstrapInventory(frame.Status.Inventory)
-	centre, mark := cabinCentre(site), blueprintDoorway(site)
+	centre := cabinCentre(site)
 	block := ""
 	if inv.buildingBlockCount > 0 {
 		block = cabinBlock(blueprints.BlockOakPlanks, frame.Status.Inventory, inv.placeableBlockID)
 	}
 	failed := func(at *civquestv1.BlockPosProto) bool {
-		return t.Failed.has(at, sheltering)
+		return t.Failed.has(at, sheltering, frame.WorldTick)
 	}
 	reach := func(at *civquestv1.BlockPosProto) bool { return withinReachOf(pos, at, tendReach) }
 
-	var door openingView
+	door := openings[0] // the template lists the doorway first
+	// settled is inside and clear of the doorway, where the door can shut or be blocked.
+	settled := inside && !door.collides(pos)
 	for _, o := range openings {
 		isDoor := !blueprints.IsWindow(o.State)
-		if isDoor {
-			door = o
-		}
 		if o.any(standsFitting) {
 			continue
 		}
@@ -246,32 +310,47 @@ func (lw *fsmWorld) shelterMoveLocked(t cabinTend) tendMove {
 			switch {
 			case have && !o.any(standsTemporary) && !o.any(standsUnseen) && !failed(o.Cells[0].At) && !o.collides(pos):
 				return tendMove{Place: o.Cells[0].At, Block: fill, Door: isDoor}
-			case !have && block != "" && (!isDoor || keepIn && inside):
+			case !have && block != "" && (!isDoor || keepIn && settled && !atDoorway(frame, site)):
 				return tendMove{Place: c.At, Block: block, Door: isDoor}
 			}
 		}
 	}
-	if len(door.Cells) == 0 {
-		return tendMove{}
-	}
 	hung := door.any(standsFitting)
-	if !hung && t.Walks < tendAsks {
-		_, have := blueprints.FittingFill(door.State, held)
-		switch {
-		case inside && door.any(standsUnseen):
-			return tendMove{Walk: centre, Mark: mark} // look from where the whole doorway shows
-		case keepIn && !inside && (block != "" || have) && !failed(door.Cells[0].At):
-			if door.any(standsUnseen) {
-				return tendMove{Walk: cabinDoorstep(site), Mark: mark}
-			}
-			return tendMove{Walk: centre, Mark: mark}
+	switch wayIn := lightCell(centre); {
+	case keepIn && !settled && !failed(wayIn):
+		// Get in for the night, by way of the doorstep when not in line with the doorway or not
+		// seeing it. A doorstep that is not reached is not insisted on.
+		to := roomCell(frame, site)
+		c := ladderCell(pos)
+		aligned := c.X == int(site.X) && c.Z >= int(site.Z)+2
+		if !inside && t.Walks < tendAsks/2 && (!aligned || door.any(standsUnseen)) {
+			to = cabinDoorstep(site)
 		}
+		return tendMove{Walk: to, Mark: wayIn}
+	case !hung && inside && door.any(standsUnseen) && !failed(wayIn) &&
+		(!keepIn || ladderCell(roomCell(frame, site)) == ladderCell(centre)):
+		return tendMove{Walk: centre, Mark: wayIn} // look from where the whole doorway shows
 	}
 	if craft := lw.cabinCraftLocked(openings, held, inv, t, keepIn); craft != "" {
 		return tendMove{Craft: craft}
 	}
-	return tendMove{Hold: keepIn && inside && door.any(standsTemporary),
-		Rest: "sheltering in the cabin behind a blocked doorway until morning"}
+	if !keepIn || !settled {
+		return tendMove{}
+	}
+	// Inside for the night. Only a shut or blocked doorway makes it a rest.
+	switch {
+	case !door.closed():
+		return tendMove{Hold: true}
+	case hung:
+		return tendMove{Hold: true, Rest: "inside the cabin behind a shut door until morning"}
+	}
+	return tendMove{Hold: true, Rest: "sheltering in the cabin behind a blocked doorway until morning"}
+}
+
+// lightCell is the cell at the point p.
+func lightCell(p *civquestv1.Vec3) *civquestv1.BlockPosProto {
+	c := ladderCell(p)
+	return &civquestv1.BlockPosProto{X: int32(c.X), Y: int32(c.Y), Z: int32(c.Z)}
 }
 
 // cabinCraftLocked is the first unfitted opening whose fitting can be made without walking off.
@@ -381,7 +460,8 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 		t.Walks++
 		if t.Walks >= tendAsks {
 			// No way in or to a view of the doorway was found: leave it until the day turns.
-			t.Failed.add(m.Mark, lw.sheltering())
+			t.Failed.add(m.Mark, lw.sheltering(), tick)
+			lw.noteGivenUp("no way into the shelter", m.Mark)
 		}
 		return send(stepInto(lw.agentID(), m.Walk)), false, true
 	default:
@@ -402,7 +482,8 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 				// Never given up, or the agent is shut in: ask again from the middle of the room.
 				return send(stepInto(lw.agentID(), m.Centre)), false, true
 			}
-			t.Failed.add(at, lw.sheltering())
+			t.Failed.add(at, lw.sheltering(), tick)
+			lw.noteGivenUp("shelter cell refused", at)
 		}
 		return send(&civquestv1.AgentIntent{AgentId: lw.agentID(), Action: &civquestv1.AgentIntent_InteractBlock{
 			InteractBlock: &civquestv1.InteractBlockIntent{Pos: at, InteractionType: kind, BlockOrItemId: m.Block},
@@ -411,15 +492,20 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 	return nil, false, true
 }
 
+// noteGivenUp says an ask about a shelter was given up, in the log and the play test records;
+// no rest stands in for it.
+func (lw *fsmWorld) noteGivenUp(what string, at *civquestv1.BlockPosProto) {
+	log.Printf("[civquest-agent] %s %s at (%d,%d,%d) after %d asks", lw.agentID(), what, at.X, at.Y, at.Z, tendAsks)
+	if lw.fsm.eventSink != nil {
+		p := lw.pos()
+		lw.fsm.eventSink(lw.Tick(), EventUnreachable, what, map[string]any{
+			"target": []int32{at.X, at.Y, at.Z}, "position": []float64{p.GetX(), p.GetY(), p.GetZ()}})
+	}
+}
+
 // stepInto walks into exactly the cell at to.
 func stepInto(agentID string, to *civquestv1.Vec3) *civquestv1.AgentIntent {
 	return recoverStep(agentID, int32(math.Floor(to.X)), int32(math.Floor(to.Y)), int32(math.Floor(to.Z)))
-}
-
-// blueprintDoorway is the lower cell of the template's doorway at site.
-func blueprintDoorway(site *civquestv1.BlockPosProto) *civquestv1.BlockPosProto {
-	d := blueprints.CabinOpenings()[0].Cells[0]
-	return &civquestv1.BlockPosProto{X: site.X + d[0], Y: site.Y + d[1], Z: site.Z + d[2]}
 }
 
 func (s *AgentState) cabinCompleteLocked() bool { return s.CabinBuilt >= blueprints.CabinTotalBlocks }

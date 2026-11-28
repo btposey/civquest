@@ -97,7 +97,7 @@ func (lw *fsmWorld) bivouacMoveLocked(t cabinTend, sheltering bool) (tendMove, b
 		if stands(i) != nil {
 			continue
 		}
-		if t.Failed.has(bivouacCell(site, i), sheltering) {
+		if t.Failed.has(bivouacCell(site, i), sheltering, frame.WorldTick) {
 			return leave(true)
 		}
 		if missing < 0 {

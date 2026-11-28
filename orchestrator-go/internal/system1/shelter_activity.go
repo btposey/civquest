@@ -420,6 +420,9 @@ func (lw *fsmWorld) shelterRest(l shelterLocal) string {
 		math.Abs(pos.Y-float64(l.Pos.Y)) > shelterRestReach {
 		return ""
 	}
+	if l.complete() && !insideCabin(pos, l.Pos) {
+		return "" // a finished cabin is rested in, not by
+	}
 	inv := inspectBootstrapInventory(s.Inventory)
 	if !l.complete() && (inv.logCount > 0 || inv.buildingBlockCount > 0) {
 		return ""

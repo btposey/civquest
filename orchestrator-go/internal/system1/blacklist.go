@@ -86,7 +86,7 @@ func walkGivenUpLocked(s *AgentState, in *civquestv1.AgentIntent, tick int64) bo
 }
 
 // cabinOutOfReach reports that the walk back to the cabin site has been given up and the agent
-// is not already at it.
+// is not already by it.
 func (s *AgentState) cabinOutOfReach(pos *civquestv1.Vec3, tick int64) bool {
 	if s == nil || pos == nil {
 		return false
@@ -97,12 +97,12 @@ func (s *AgentState) cabinOutOfReach(pos *civquestv1.Vec3, tick int64) bool {
 		return false
 	}
 	x, y, z := float64(s.ShelterPos.X)+0.5, float64(s.ShelterPos.Y), float64(s.ShelterPos.Z)+0.5
-	dx, dz := pos.X-x, pos.Z-z
-	return dx*dx+dz*dz > cabinAtSq && s.givenUpLocked(x, y, z, tick)
+	return !byCabin(pos, s.ShelterPos) && s.givenUpLocked(x, y, z, tick)
 }
 
 // awayFromCabin reports a known cabin near enough to walk back to at night, that the agent is
-// not at and has not given up on.
+// not yet by and has not given up on. Being at a cabin means being inside it: from close by, the
+// way in is the Shelter frame's work on the doorway (shelter_openings.go).
 func (s *AgentState) awayFromCabin(pos *civquestv1.Vec3, tick int64) bool {
 	if s == nil || pos == nil {
 		return false
@@ -114,12 +114,8 @@ func (s *AgentState) awayFromCabin(pos *civquestv1.Vec3, tick int64) bool {
 	}
 	x, y, z := float64(s.ShelterPos.X)+0.5, float64(s.ShelterPos.Y), float64(s.ShelterPos.Z)+0.5
 	dx, dz := pos.X-x, pos.Z-z
-	d := dx*dx + dz*dz
-	return d > cabinAtSq && d <= homeRangeSq && !s.givenUpLocked(x, y, z, tick)
+	return !byCabin(pos, s.ShelterPos) && dx*dx+dz*dz <= homeRangeSq && !s.givenUpLocked(x, y, z, tick)
 }
-
-// cabinAtSq is the squared horizontal distance within which the agent counts as at its cabin.
-const cabinAtSq = 16.0
 
 // homeRangeSq is the squared distance (96 blocks) beyond which the night is not spent walking.
 const homeRangeSq = 96.0 * 96.0

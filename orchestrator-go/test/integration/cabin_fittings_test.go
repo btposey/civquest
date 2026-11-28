@@ -5,7 +5,6 @@ package integration
 // had never holds the shelter up.
 
 import (
-	"math"
 	"strings"
 	"testing"
 
@@ -127,9 +126,13 @@ func TestCabin_SealedForTheNightOpenedInTheMorningAndFittedLater(t *testing.T) {
 	}
 	door := []eval.BlockPosKey{at(0, 1, 2), at(0, 2, 2)}
 	windows := []eval.BlockPosKey{at(-2, 2, 0), at(2, 2, 0)}
-	inside := func(s *eval.PlaytestSim) bool {
-		return math.Abs(s.Pos.X-float64(site.X)-0.5) < 1.5 && math.Abs(s.Pos.Z-float64(site.Z)-0.5) < 1.5
-	}
+	inside := func(s *eval.PlaytestSim) bool { return inRefuge(s.Pos, site) }
+	var rest string
+	s.FSM.SetEventSink(func(_ int64, category, summary string, _ map[string]any) {
+		if category == system1.EventRest {
+			rest = summary
+		}
+	})
 	sealed := func(s *eval.PlaytestSim) bool {
 		return s.BlockAt(door[0]) == "minecraft:cobblestone" && s.BlockAt(door[1]) == "minecraft:cobblestone"
 	}
@@ -149,6 +152,9 @@ func TestCabin_SealedForTheNightOpenedInTheMorningAndFittedLater(t *testing.T) {
 	s.RunUntil(func(s *eval.PlaytestSim) bool { return s.TOD%24000 >= 22000 }, 12*simTicksPerMinute)
 	if !sealed(s) || !inside(s) || len(s.Harvests) != harvested {
 		t.Fatalf("night not spent sealed in: sealed=%v inside=%v breaks=%d", sealed(s), inside(s), len(s.Harvests)-harvested)
+	}
+	if !strings.Contains(rest, "resting") || !strings.Contains(rest, "blocked doorway") {
+		t.Errorf("no rest declared behind the blocked doorway: %q", rest)
 	}
 
 	if !s.RunUntil(func(s *eval.PlaytestSim) bool { return s.BlockAt(door[0]) == "" && s.BlockAt(door[1]) == "" }, 5*simTicksPerMinute) {

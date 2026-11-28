@@ -405,11 +405,11 @@ func (s *PlaytestSim) groundY(x, z, fromY float64) (float64, bool) {
 	cx, cz := int32(math.Floor(x)), int32(math.Floor(z))
 	top := int32(math.Floor(fromY)) + 1 // allow a 1-block step-up
 	for y := top; y > top-12; y-- {
-		if isSimSolid(s.World.Blocks[BlockPosKey{X: cx, Y: y, Z: cz}]) {
+		if simStopsWalk(s.World.Blocks[BlockPosKey{X: cx, Y: y, Z: cz}]) {
 			feet := float64(y + 1)
 			// feet and head cells must be free of solids
-			if isSimSolid(s.World.Blocks[BlockPosKey{X: cx, Y: y + 1, Z: cz}]) ||
-				isSimSolid(s.World.Blocks[BlockPosKey{X: cx, Y: y + 2, Z: cz}]) {
+			if simStopsWalk(s.World.Blocks[BlockPosKey{X: cx, Y: y + 1, Z: cz}]) ||
+				simStopsWalk(s.World.Blocks[BlockPosKey{X: cx, Y: y + 2, Z: cz}]) {
 				return 0, false
 			}
 			return feet, true
@@ -417,6 +417,10 @@ func (s *PlaytestSim) groundY(x, z, fromY float64) (float64, bool) {
 	}
 	return 0, false // void: no ground in this column, the edge of the arena is impassable
 }
+
+// simStopsWalk is what a walking body cannot go through or stand in: the mod's navigator opens
+// a wooden door on its way.
+func simStopsWalk(id string) bool { return isSimSolid(id) && !strings.HasSuffix(id, "_door") }
 
 // ---- telemetry ----
 
