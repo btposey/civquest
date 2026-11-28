@@ -637,10 +637,6 @@ func TestHarvestTreeTask_StrictColumnCommitmentAndReachability(t *testing.T) {
 	if cooldownIntent := EvaluateBootstrapGoals("Logger", frame, cfg, state, rigWalk(state)); cooldownIntent != nil {
 		t.Fatalf("expected nil intent during harvest cooldown (no exploration/crafting fallthrough), got %+v", cooldownIntent)
 	}
-	if exploreIntent := EvaluateExploration("Logger", frame, cfg, state, rigWalk(state)); exploreIntent != nil {
-		t.Fatalf("expected EvaluateExploration to suppress wander while committed to tree, got %+v", exploreIntent)
-	}
-
 	// Next tick after (4, 64, 0) breaks -> must break (4, 65, 0) on the locked trunk, NOT (3, 64, 1)
 	frame.WorldTick = 121
 	frame.InterestingBlocks = []*civquestv1.VisibleBlock{

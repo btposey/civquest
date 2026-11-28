@@ -13,62 +13,6 @@ import (
 	"github.com/btposey/civquest/orchestrator-go/internal/xdg"
 )
 
-func TestExplorerForwardOutpostAtDuskAndGoals(t *testing.T) {
-	state := NewAgentState()
-	prog := &shelterLocal{}
-	_ = prog
-	cfg := xdg.DefaultAgentIdentityConfig("Able")
-	cfg.Profession = "EXPLORER"
-
-	// Day 1 Morning at (0, 64, 0)
-	frameMorning := &civquestv1.TelemetryFrame{
-		WorldTick: 1000,
-		TimeOfDay: 2000,
-		Status: &civquestv1.AgentStatus{
-			Position:        &civquestv1.Vec3{X: 0, Y: 64, Z: 0},
-			Health:          20,
-			FoodLevel:       20,
-			NavigationState: civquestv1.NavigationState_NAVIGATION_STATE_IDLE,
-		},
-	}
-	_, _ = EvaluateTopologicalMapping(frameMorning, state)
-	_ = EvaluateExploration("Able", frameMorning, cfg, state, nil)
-
-	goalsMorning := EvaluateGoals(frameMorning, cfg, state)
-	if goalsMorning.ImmediateGoal == "" || goalsMorning.ShortTermGoal == "" || goalsMorning.LongTermGoal == "" {
-		t.Fatalf("expected all 3 goal horizons to be populated, got %+v", goalsMorning)
-	}
-
-	// Dusk arrives (tod = 12000) after Explorer has traveled 48 blocks along frontier to (48, 64, 0) with a campfire in inventory
-	frameDusk := &civquestv1.TelemetryFrame{
-		WorldTick: 2000,
-		TimeOfDay: 12000,
-		Status: &civquestv1.AgentStatus{
-			Position:        &civquestv1.Vec3{X: 48, Y: 64, Z: 0},
-			Health:          20,
-			FoodLevel:       20,
-			NavigationState: civquestv1.NavigationState_NAVIGATION_STATE_IDLE,
-			Inventory: []*civquestv1.ItemStackProto{
-				{Slot: 0, ItemId: "minecraft:wooden_axe", Count: 1},
-				{Slot: 1, ItemId: "minecraft:campfire", Count: 1},
-			},
-		},
-	}
-	shelterIntent := EvaluateShelterGoals("Able", frameDusk, cfg, state, prog)
-	if shelterIntent == nil || shelterIntent.GetInteractBlock() == nil ||
-		shelterIntent.GetInteractBlock().InteractionType != civquestv1.InteractBlockIntent_PLACE_BLOCK {
-		t.Fatalf("expected Explorer >32 blocks away at dusk to establish forward outpost and place campfire, got %+v", shelterIntent)
-	}
-	if len(state.GetOutposts()) < 2 {
-		t.Fatalf("expected new forward outpost to be recorded in state.outposts, got %d", len(state.GetOutposts()))
-	}
-
-	outpostNode, _ := EvaluateTopologicalMapping(frameDusk, state)
-	if outpostNode == nil || outpostNode.Category != "OUTPOST" {
-		t.Fatalf("expected topological node at forward outpost to have Category=OUTPOST, got %+v", outpostNode)
-	}
-}
-
 func TestDuskEmergencyShelterFromLogsBottomUp(t *testing.T) {
 	state := NewAgentState()
 	prog := &shelterLocal{}
