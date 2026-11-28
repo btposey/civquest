@@ -18,6 +18,13 @@ Feature: Building structures
     # cq-vce
 
   @built
+  Scenario: A settlement design goes up layer by layer
+    Given a settlement by day and a recommended design the agent can afford
+    Then the agent builds it beside home, finishing each layer before the one above
+    And no quarters of a structure are parcelled out to separate builders
+    # ADR-010 (quadrant building) is rejected.
+
+  @built
   Scenario: Cabins cluster round the settlement
     Given the clan has a settlement
     Then permanent cabins stand on spaced plots around it
