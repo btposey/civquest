@@ -27,6 +27,14 @@ Feature: Shift work and the night watch
     Then they gather together and share news before the night shift starts
 
   @to-confirm
+  Scenario: Habits of the old daily schedule
+    # In the retired scheduler, never used in play; confirm which are wanted.
+    Then guards off watch tend weapons and make ammunition before and after the night shift
+    And agents sleep through a thunderstorm
+    And an agent keeping a player company camps with them at night
+    And an agent whose work cannot be done takes up its spare-time interest
+
+  @to-confirm
   Scenario: When the night watch wakes
     # ADR-018 has the watch asleep from midday into late afternoon (2000-10000),
     # waking about an hour before the gathering. The description above has them asleep

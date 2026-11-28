@@ -1,7 +1,7 @@
 # ADR-010: Spatial Quadrant Partitioning for Multi-Agent Construction
 
 ## Status
-Accepted
+Rejected (user, 2026-11-28): quadrant building was not a good idea. Its code is removed and it is not to be rebuilt. One agent builds a blueprint bottom-up (`blueprints.BuildOrder`). The rest of this record is history.
 
 ## Context
 When multiple autonomous agents collaboratively construct complex Tier 2 architectural blueprints (such as Taverns, Granaries, or Markets), spatial conflicts arise:

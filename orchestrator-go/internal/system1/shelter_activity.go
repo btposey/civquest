@@ -451,10 +451,6 @@ func (lw *fsmWorld) shelterRest(l shelterLocal) string {
 	return "at the shelter site for the night with nothing left to build or light"
 }
 
-// Construction progress (blueprint quadrant block index) is a value-type Local owned by whoever
-// drives ConstructionSkill; the skill itself holds no per-agent state.
-type ConstructionLocal struct{ Index int }
-
 // homeBound: it is night, there is no bed to go to, and the cabin is elsewhere and reachable.
 func (lw *fsmWorld) homeBound() bool {
 	ctx := lw.ctx

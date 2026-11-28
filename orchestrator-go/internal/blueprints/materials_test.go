@@ -39,22 +39,21 @@ func TestNoTwoBlockItemIsAskedForTwice(t *testing.T) {
 	if doors != 1 {
 		t.Errorf("cabin door placements = %d, want 1", doors)
 	}
+}
+
+// cq-390.8: a pane if there is one, else an upright trapdoor, else a fence, of any wood.
+func TestBuildOrder_ADoorIsOneBlockOfWork(t *testing.T) {
 	vm := NewVoxelMatrix(1, 2, 1)
 	for y, half := range []string{"lower", "upper"} {
 		if err := vm.SetStateString(0, y, 0, "minecraft:oak_door[facing=south,half="+half+"]"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	n := 0
-	for _, work := range PartitionBlueprint(vm) {
-		n += len(work)
-	}
-	if n != 1 {
+	if n := len(BuildOrder(vm, 0, 64, 0)); n != 1 {
 		t.Errorf("a two-high door makes %d work items, want 1", n)
 	}
 }
 
-// cq-390.8: a pane if there is one, else an upright trapdoor, else a fence, of any wood.
 func TestFittingFill(t *testing.T) {
 	for _, tc := range []struct {
 		held []string

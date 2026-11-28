@@ -64,7 +64,6 @@ type SkillContext struct {
 	// Directive is the running strategic_directive frame's Local, bound only while it steps (nil otherwise).
 	Directive *directiveLocal
 	// Construction is the driving activity's blueprint progress Local (nil: start at block 0, untracked).
-	Construction *ConstructionLocal
 	// Engagement is the emergency frame's held fight-vs-flee verdict, bound only while that
 	// frame steps (nil otherwise; cq-gpa.3).
 	Engagement *engagement

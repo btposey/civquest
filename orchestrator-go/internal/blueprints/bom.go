@@ -177,14 +177,6 @@ func ComputeBOMAgainstGranary(ctx context.Context, required map[string]int, gran
 	return ComputeBOMReport(required, stockMap), nil
 }
 
-// ComputeBlueprintBOMAgainstGranary calculates the BOM of a blueprint and compares it to live granary stock.
-func ComputeBlueprintBOMAgainstGranary(ctx context.Context, bp *Blueprint, granary *db.CivicRegistryDB) (*BOMReport, error) {
-	if bp == nil {
-		return nil, ErrNilBlueprint
-	}
-	return ComputeBOMAgainstGranary(ctx, bp.CalculateBOM(), granary)
-}
-
 // GatheringQuota assigns a resource collection target for a settler agent.
 type GatheringQuota struct {
 	QuotaID          string `json:"quota_id"`

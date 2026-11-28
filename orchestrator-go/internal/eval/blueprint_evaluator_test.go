@@ -32,7 +32,7 @@ func TestEval_BlueprintEvaluator_Integration(t *testing.T) {
 		},
 	}
 
-	bpEval := NewBlueprintEvaluator(bp)
+	bpEval := system1.NewBlueprintEvaluator(bp)
 	fg := system1.NewFactGraph()
 
 	evalCtx := &system1.EvaluatorContext{

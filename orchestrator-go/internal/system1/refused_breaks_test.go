@@ -3,7 +3,6 @@ package system1
 import (
 	"testing"
 
-	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 )
 
@@ -166,7 +165,7 @@ func TestConstructionPassesOverACellThatWillNotBreak(t *testing.T) {
 	}
 	work := &civquestv1.BuildBlockIntent{TargetVoxel: voxel, BlockStateString: "minecraft:oak_planks"}
 	st := NewAgentState()
-	intents, advance := constructionWorkStep(frame, blueprints.QuadrantNW, work,
+	intents, advance := constructionWorkStep(frame, 4, 4, work,
 		func(b *civquestv1.VisibleBlock) bool { return st.unbreakable(b, 100) })
 	if len(intents) != 0 || !advance {
 		t.Fatalf("expected the cell to be passed over, got %v advance=%v", intents, advance)

@@ -39,7 +39,7 @@ All agents contributing to CivQuest must uphold these non-negotiable architectur
 4. **Strict Permadeath Lifecycle**: When an agent dies in Minecraft (`DeathEvent`), they never respawn. The agent process must record memorial chronicles, move its state directory to `$XDG_DATA_HOME/civquest/graveyard/`, and exit cleanly with code 0.
 5. **Server-Side FakePlayer Avatars**: Autonomous agent entities are simulated server-side using standard FakePlayer implementations with deterministic offline UUIDs and custom skin packet distribution.
 6. **Version & Branching Discipline**: Feature development targets the stable LTS baseline (**Minecraft 1.21.1 / NeoForge 21.1.265**) on `main`. Upstream updates track dedicated version branches (`version/mc-*`) with backporting to active branches.
-7. **Spatial Construction Order**: All collaborative multi-agent building projects must follow Spatial Quadrant Partitioning ($NW, NE, SW, SE$) and build bottom-up ($Y_{\text{min}} \to Y_{\text{max}}$) to prevent collisions and builder entrapment.
+7. **Construction Order**: Structures are built bottom-up ($Y_{\text{min}} \to Y_{\text{max}}$). Spatial quadrant partitioning is rejected (ADR-010) and must not be rebuilt.
 8. **Operator Interaction & Subagent Delegation Directive**: The agent holding the conversational thread with the human operator must aggressively make use of right-sized subagents (`flash_lite` for trivial tasks, `flash` for standard tasks, `pro` for high-reasoning decomposition) and keep the chat thread open, responsive, and available to the operator. Never block or monopolize the operator turn with monolithic background execution—delegate heavy tasks to subagents and remain conversational.
 
 ---
@@ -84,7 +84,7 @@ Major technical decisions are formally recorded in `doc/adr/`:
 - [ADR-007: Server-Side FakePlayer Architecture & Packet Skin Injection](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-007-server-side-fakeplayer-and-packet-skin-injection.md)
 - [ADR-008: Permadeath Lifecycle & Dynastic Reproduction Governor](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-008-permadeath-lifecycle-and-dynastic-reproduction-governor.md)
 - [ADR-009: Baritone API Pathfinding Wrapper](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-009-baritone-api-pathfinding-wrapper.md)
-- [ADR-010: Spatial Quadrant Partitioning for Multi-Agent Construction](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-010-spatial-quadrant-partitioning-for-multi-agent-construction.md)
+- [ADR-010: Spatial Quadrant Partitioning for Multi-Agent Construction](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-010-spatial-quadrant-partitioning-for-multi-agent-construction.md) *(Rejected)*
 - [ADR-011: In-Game Integration Test Harness](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-011-in-game-integration-test-harness.md)
 - [ADR-012: Shared-Key Authentication for Cross-Host gRPC IPC](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-012-shared-key-authentication-for-grpc-ipc.md)
 - [ADR-013: Host CPU Multimedia SIMD Extensions (AVX2/AVX-512) for System 1 Reflexes and Vector Operations](file:///home/brian/Workspaces/btposey/civquest/doc/adr/ADR-013-host-cpu-multimedia-simd-extensions-for-system1.md)

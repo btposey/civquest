@@ -2,19 +2,14 @@ package system1
 
 // Blueprint construction as a frame-local activity (ADR-036, bead cq-gpa.6).
 //
-// Root cause of "no BuildBlock/place intents in SETTLEMENT": BlueprintEvaluator publishes
-// blueprint.recommended and ConstructionSkill (category "construction") knows how to walk a
-// blueprint, but nothing ever drove it: no activity selected the "construction" category and
-// no ConstructionCoordinator was ever built outside tests. SETTLEMENT therefore only ran
-// patrol/armory/foraging/shelter/sleep, whatever the blueprint facts said.
-//
-// This activity is that missing driver. Its Local is the project cursor (blueprint, anchor,
-// quadrant, block index); the partitioned work list is derived once in Init and treated as
+// One agent builds the recommended blueprint, bottom-up. The Local is the project cursor
+// (blueprint, anchor, block index); the work list is derived once in Init and treated as
 // read-only. Progress is banked to AgentState (constructionStore) when the frame exits, so a
 // dusk/sleep interruption resumes where it stopped and a finished blueprint is not rebuilt.
 
 import (
 	"math"
+	"strings"
 	"sync"
 
 	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
@@ -33,9 +28,9 @@ const constructionSiteOffset = 8
 // ConstructionProgress is the banked project cursor (Store: written by the construction frame
 // on exit, read by the next one's args).
 type ConstructionProgress struct {
-	BlueprintID    string
-	AX, AY, AZ     int
-	Quadrant, Item int
+	BlueprintID string
+	AX, AY, AZ  int
+	Item        int
 }
 
 // constructionState is the AgentState slice for construction (progress + finished projects).
@@ -94,38 +89,44 @@ func (s *AgentState) applyConstructionStore(w constructionStore) {
 type constructionArgs struct {
 	Blueprint *blueprints.Blueprint
 	Anchor    [3]int
-	Quadrant  int
 	Item      int
 }
 
 // constructionLocal is the construction frame Local.
 type constructionLocal struct {
-	BlueprintID    string
-	Anchor         [3]int
-	Work           map[blueprints.Quadrant][]*civquestv1.BuildBlockIntent // read-only after Init
-	Quadrant, Item int
-	LastAction     int64
-	Done           bool
-	Breaks         breakRecord // refused_breaks.go
+	BlueprintID string
+	Anchor      [3]int
+	Work        []*civquestv1.BuildBlockIntent // read-only after Init
+	Item        int
+	LastAction  int64
+	Done        bool
+	Breaks      breakRecord // refused_breaks.go
 }
 
 func (l constructionLocal) progress() ConstructionProgress {
-	return ConstructionProgress{BlueprintID: l.BlueprintID, AX: l.Anchor[0], AY: l.Anchor[1], AZ: l.Anchor[2], Quadrant: l.Quadrant, Item: l.Item}
+	return ConstructionProgress{BlueprintID: l.BlueprintID, AX: l.Anchor[0], AY: l.Anchor[1], AZ: l.Anchor[2], Item: l.Item}
 }
 
-// current returns the quadrant and work item the cursor points at, advancing past empty
-// or finished quadrants; ok=false means the project is complete.
-func (l *constructionLocal) current() (blueprints.Quadrant, *civquestv1.BuildBlockIntent, bool) {
-	quads := blueprints.AllQuadrants()
-	for l.Quadrant < len(quads) {
-		w := l.Work[quads[l.Quadrant]]
-		if l.Item < len(w) {
-			return quads[l.Quadrant], w[l.Item], true
-		}
-		l.Quadrant++
-		l.Item = 0
+// current returns the block the cursor points at; ok=false means the project is complete.
+func (l constructionLocal) current() (*civquestv1.BuildBlockIntent, bool) {
+	if l.Item < len(l.Work) {
+		return l.Work[l.Item], true
 	}
-	return "", nil, false
+	return nil, false
+}
+
+// centre is the middle of the structure's ground plan.
+func (l constructionLocal) centre() (x, z float64) {
+	if len(l.Work) == 0 {
+		return 0, 0
+	}
+	low, high := [2]int32{math.MaxInt32, math.MaxInt32}, [2]int32{math.MinInt32, math.MinInt32}
+	for _, w := range l.Work {
+		p := w.GetTargetVoxel()
+		low = [2]int32{min(low[0], p.GetX()), min(low[1], p.GetZ())}
+		high = [2]int32{max(high[0], p.GetX()), max(high[1], p.GetZ())}
+	}
+	return float64(low[0]+high[0]+1) / 2, float64(low[1]+high[1]+1) / 2
 }
 
 type constructionActivity struct{ frameBase }
@@ -138,7 +139,7 @@ func (constructionActivity) fallThrough(*fsmWorld) bool { return true }
 
 func (constructionActivity) Init(_ htpda.World, args any) (any, htpda.Lease) {
 	a, _ := args.(constructionArgs)
-	l := constructionLocal{Anchor: a.Anchor, Quadrant: a.Quadrant, Item: a.Item}
+	l := constructionLocal{Anchor: a.Anchor, Item: a.Item}
 	if a.Blueprint == nil {
 		l.Done = true
 		return l, htpda.Lease{}
@@ -149,7 +150,7 @@ func (constructionActivity) Init(_ htpda.World, args any) (any, htpda.Lease) {
 		l.Done = true
 		return l, htpda.Lease{}
 	}
-	l.Work = blueprints.PartitionBlueprintWithAnchor(vm, a.Anchor[0], a.Anchor[1], a.Anchor[2])
+	l.Work = blueprints.BuildOrder(vm, a.Anchor[0], a.Anchor[1], a.Anchor[2])
 	return l, htpda.Lease{}
 }
 
@@ -170,7 +171,7 @@ func (constructionActivity) project(lw *fsmWorld) (constructionArgs, bool) {
 	}
 	if p, ok := ctx.State.ConstructionProgressOf(); ok {
 		if bp := be.blueprintByID(p.BlueprintID); bp != nil {
-			return constructionArgs{Blueprint: bp, Anchor: [3]int{p.AX, p.AY, p.AZ}, Quadrant: p.Quadrant, Item: p.Item}, true
+			return constructionArgs{Blueprint: bp, Anchor: [3]int{p.AX, p.AY, p.AZ}, Item: p.Item}, true
 		}
 	}
 	if ctx.Facts == nil {
@@ -240,7 +241,7 @@ func (a constructionActivity) exit(lw *fsmWorld, local any, intents []*civquestv
 func (a constructionActivity) run(lw *fsmWorld, local any) htpda.Step {
 	l, _ := local.(constructionLocal)
 	f := lw.ctx.Frame
-	q, work, ok := l.current()
+	work, ok := l.current()
 	if !ok {
 		l.Done = true
 		return htpda.Step{Op: htpda.OpStay, Next: l}
@@ -249,7 +250,8 @@ func (a constructionActivity) run(lw *fsmWorld, local any) htpda.Step {
 		(l.LastAction > 0 && f.WorldTick >= l.LastAction && f.WorldTick-l.LastAction < constructionActionTicks) {
 		return htpda.Step{Op: htpda.OpStay, Next: l}
 	}
-	intents, advance := constructionWorkStep(f, q, work, func(b *civquestv1.VisibleBlock) bool {
+	cx, cz := l.centre()
+	intents, advance := constructionWorkStep(f, cx, cz, work, func(b *civquestv1.VisibleBlock) bool {
 		return lw.ctx.State.unbreakable(b, f.WorldTick)
 	})
 	if advance {
@@ -263,6 +265,52 @@ func (a constructionActivity) run(lw *fsmWorld, local any) htpda.Step {
 
 // tick is unused (the frame drives run directly) but required by waterfallActivity.
 func (constructionActivity) tick(*fsmWorld) ([]FSMIntent, bool) { return nil, true }
+
+// constructionWorkStep is the pure core of one blueprint block: approach it from outside the
+// structure, whose middle is (cx, cz), clear terrain obstructing it, or place it. advance
+// reports that the block is done (placed, or skipped for lacking a target or having one that
+// will not be cleared) and the caller's cursor moves on.
+func constructionWorkStep(frame *civquestv1.TelemetryFrame, cx, cz float64, work *civquestv1.BuildBlockIntent,
+	unbreakable func(*civquestv1.VisibleBlock) bool) ([]*civquestv1.AgentIntent, bool) {
+	voxel := work.TargetVoxel
+	if voxel == nil {
+		return nil, true
+	}
+	pos := frame.Status.Position
+	at := &civquestv1.Vec3{X: float64(voxel.X) + 0.5, Y: float64(voxel.Y), Z: float64(voxel.Z) + 0.5}
+	if math.Sqrt(math.Pow(at.X-pos.X, 2)+math.Pow(at.Y+0.5-pos.Y, 2)+math.Pow(at.Z-pos.Z, 2)) > 4.0 {
+		// Stand outside the structure, so the builder is not walled in.
+		at.X += math.Copysign(2, at.X-cx)
+		at.Z += math.Copysign(2, at.Z-cz)
+		return []*civquestv1.AgentIntent{{Action: &civquestv1.AgentIntent_Navigate{Navigate: &civquestv1.NavigateIntent{
+			Target: at, SpeedMultiplier: 1.0, ArrivalTolerance: 2,
+		}}}}, false
+	}
+
+	wanted := work.BlockStateString
+	if b := FindVisibleBlockAt(frame, voxel.X, voxel.Y, voxel.Z); b != nil && b.BlockId != "" &&
+		!strings.EqualFold(b.BlockId, "minecraft:air") && !strings.EqualFold(b.BlockId, "air") &&
+		blueprints.NormalizeItemID(b.BlockId) != blueprints.NormalizeItemID(wanted) {
+		if unbreakable(b) {
+			return nil, true
+		}
+		// Clear the cell first; the cursor stays.
+		return []*civquestv1.AgentIntent{{Action: &civquestv1.AgentIntent_InteractBlock{InteractBlock: &civquestv1.InteractBlockIntent{
+			Pos: voxel, InteractionType: civquestv1.InteractBlockIntent_HARVEST_BREAK, BlockOrItemId: b.BlockId,
+		}}}}, false
+	}
+
+	carried := map[string]int{}
+	for _, item := range frame.Status.GetInventory() {
+		if item != nil && item.Count > 0 && item.ItemId != "" {
+			carried[blueprints.NormalizeItemID(item.ItemId)] += int(item.Count)
+		}
+	}
+	return []*civquestv1.AgentIntent{{Action: &civquestv1.AgentIntent_InteractBlock{InteractBlock: &civquestv1.InteractBlockIntent{
+		Pos: voxel, InteractionType: civquestv1.InteractBlockIntent_PLACE_BLOCK,
+		BlockOrItemId: blueprints.ResolveInSituBlock(wanted, carried, wanted),
+	}}}}, true
+}
 
 // blueprintByID returns the library blueprint with id (nil when unknown).
 func (e *BlueprintEvaluator) blueprintByID(id string) *blueprints.Blueprint {

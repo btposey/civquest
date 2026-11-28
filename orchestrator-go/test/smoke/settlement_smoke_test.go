@@ -2,11 +2,8 @@ package smoke
 
 import (
 	"math"
-	"path/filepath"
 	"testing"
 
-	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
-	"github.com/btposey/civquest/orchestrator-go/internal/db"
 	"github.com/btposey/civquest/orchestrator-go/internal/eval"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1"
@@ -87,101 +84,6 @@ func TestSmoke_ColonizePicksNewSite(t *testing.T) {
 	}
 	if !relocated {
 		t.Fatalf("colonize never picked a new site: home=%v outposts=%d", st.GetHomeOrigin(), len(st.GetOutposts()))
-	}
-}
-
-// cq-71l.8: feat.construction.multi_builder. Several builders interleave on one blueprint
-// project (shared coordinator + civic registry) in a shared voxel world: they claim disjoint
-// quadrants, never place the same block twice, and together finish the structure.
-func TestSmoke_MultiBuilderPlacesDisjointBlocks(t *testing.T) {
-	civicDB, err := db.OpenCivicRegistryDB(filepath.Join(t.TempDir(), "civic.db"), "clan_multibuild")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer civicDB.Close()
-
-	bp := &blueprints.Blueprint{
-		ID: "smoke_hall", Name: "Smoke Hall", Purpose: blueprints.PurposeShelter,
-		Dimensions: blueprints.Dimensions{Width: 4, Height: 1, Length: 4},
-		Palette:    map[int]string{1: "minecraft:oak_planks"},
-		Layers: []blueprints.Layer{{Y: 0, Matrix: [][]int{
-			{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1},
-		}}},
-	}
-	const ax, ay, az = 20, 64, 20
-	coord, err := blueprints.NewConstructionCoordinator(blueprints.CoordinatorConfig{
-		ProjectID: "proj-smoke-hall", Blueprint: bp, AnchorX: ax, AnchorY: ay, AnchorZ: az, CivicDB: civicDB,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	skill := system1.NewConstructionSkill(coord)
-	fg := system1.NewFactGraph()
-	fg.SetBool("construction.active", "construction", true, "active build project")
-
-	type builder struct {
-		id       string
-		state    *system1.AgentState
-		local    *system1.ConstructionLocal
-		pos      civquestv1.Vec3
-		placed   map[[3]int32]bool
-		tickBase int64
-	}
-	builders := []*builder{}
-	for _, id := range []string{"builder-a", "builder-b", "builder-c"} {
-		builders = append(builders, &builder{id: id, state: system1.NewAgentState(), local: &system1.ConstructionLocal{},
-			pos: civquestv1.Vec3{X: ax + 1.5, Y: ay, Z: az + 1.5}, placed: map[[3]int32]bool{}})
-	}
-	world := map[[3]int32]string{}
-	owner := map[[3]int32]string{}
-
-	for round := 0; round < 200 && !coord.IsComplete(); round++ {
-		for _, b := range builders {
-			frame := &civquestv1.TelemetryFrame{
-				WorldTick: int64(200 + round*4),
-				Status: &civquestv1.AgentStatus{
-					AgentId: b.id, Health: 20, MaxHealth: 20, FoodLevel: 20,
-					Position:  &civquestv1.Vec3{X: b.pos.X, Y: b.pos.Y, Z: b.pos.Z},
-					Inventory: []*civquestv1.ItemStackProto{{ItemId: "minecraft:oak_planks", Count: 64}},
-				},
-			}
-			intents, err := skill.Execute(&system1.SkillContext{
-				AgentID: b.id, Frame: frame, State: b.state, CivicDB: civicDB, Construction: b.local,
-			}, fg)
-			if err != nil {
-				t.Fatalf("%s: %v", b.id, err)
-			}
-			for _, in := range intents {
-				if nav := in.GetNavigate(); nav != nil && nav.Target != nil {
-					b.pos = civquestv1.Vec3{X: nav.Target.X, Y: nav.Target.Y, Z: nav.Target.Z}
-				}
-				if ib := in.GetInteractBlock(); ib != nil && ib.InteractionType == civquestv1.InteractBlockIntent_PLACE_BLOCK {
-					k := [3]int32{ib.Pos.X, ib.Pos.Y, ib.Pos.Z}
-					if prev, dup := owner[k]; dup {
-						t.Fatalf("block %v placed twice (by %s then %s)", k, prev, b.id)
-					}
-					owner[k] = b.id
-					world[k] = ib.BlockOrItemId
-					b.placed[k] = true
-				}
-			}
-		}
-	}
-
-	if !coord.IsComplete() {
-		t.Fatalf("shared project not complete after interleaved building: %d/16 blocks", len(world))
-	}
-	if len(world) != 16 {
-		t.Fatalf("expected 16 distinct blocks placed, got %d", len(world))
-	}
-	active := 0
-	for _, b := range builders {
-		if len(b.placed) > 0 {
-			active++
-		}
-	}
-	if active < 2 {
-		t.Fatalf("expected at least 2 builders to contribute, got %d", active)
 	}
 }
 

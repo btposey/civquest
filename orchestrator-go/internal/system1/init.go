@@ -34,7 +34,6 @@ func RegisterDefaultEvaluatorsAndSkills(reg *EngineRegistry) {
 	reg.RegisterSkill(NewRoadPavingSkill())
 	reg.RegisterSkill(NewCivicPatrolSkill())
 	reg.RegisterSkill(NewFrontierScoutingSkill())
-	reg.RegisterSkill(NewConstructionSkill())
 	reg.RegisterSkill(NewForagingSkill())
 	reg.RegisterSkill(NewSurveyExplorerSkill())
 	reg.RegisterSkill(NewStrategicDirectiveSkill())
