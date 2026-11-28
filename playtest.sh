@@ -8,7 +8,8 @@
 # Usage:
 #   ./playtest.sh start    # Configure client, start server & daemon, launch agents
 #   ./playtest.sh end      # Stop all agents, supervisor daemon, and NeoForge server
-#   ./playtest.sh reset    # Stop all, wipe agent state/configs, recreate fresh roster
+#   ./playtest.sh reset    # Stop all, wipe agent state/configs and clan records, recreate fresh roster
+#                          # (the Minecraft world is kept)
 # ==============================================================================
 
 set -euo pipefail
@@ -126,8 +127,9 @@ do_reset() {
   # 1. Ensure all active processes are shut down first
   do_end
 
-  # 2. Delete existing agent configs, databases, runtime state, logs, and all dead agent / graveyard records
-  log_info "Purging agent configs, SQLite persistence, dead agent graveyard archives, and runtime logs..."
+  # 2. Delete existing agent configs, databases, runtime state, logs, all dead agent / graveyard
+  # records, and the clans' records: settlement and votes, plots, beds, dangers, shared maps
+  log_info "Purging agent configs, SQLite persistence, clan records, graveyard archives, and runtime logs..."
   rm -f "$XDG_CONFIG_DIR/agents/"*.yaml 2>/dev/null || true
   rm -rf "$XDG_DATA_DIR/agents/"* 2>/dev/null || true
   rm -rf "$XDG_DATA_DIR"/servers/*/agents/* 2>/dev/null || true
@@ -137,6 +139,9 @@ do_reset() {
   # Invariant: Thoroughly purge dead agent graveyard archives across all server namespaces
   rm -rf "$XDG_DATA_DIR/graveyard/"* 2>/dev/null || true
   rm -rf "$XDG_DATA_DIR"/servers/*/graveyard/* 2>/dev/null || true
+  # Clan records, per server and the older unscoped ones: what the agents decided together
+  rm -rf "$XDG_DATA_DIR/clans/"* 2>/dev/null || true
+  rm -rf "$XDG_DATA_DIR"/servers/*/clans/* 2>/dev/null || true
 
   log_info "Recreating fresh agent profiles (${PLAYTEST_AGENTS[*]}):"
   mkdir -p "$XDG_CONFIG_DIR/agents"
@@ -157,7 +162,7 @@ usage() {
   echo "Commands:"
   echo "  start   Configure client, start server & daemon, launch agents (able, bert, carl, dave, earl, fred)"
   echo "  end     Stop all agent processes, supervisor daemon, and NeoForge server"
-  echo "  reset   Stop all running processes, purge agent persistence/configs, and recreate fresh roster"
+  echo "  reset   Stop all running processes, purge agent persistence/configs and clan records, and recreate fresh roster (the world is kept)"
   exit 1
 }
 

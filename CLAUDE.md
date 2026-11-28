@@ -125,6 +125,22 @@ AGENTS="able bert" DAYS=0.1 ./scripts/sandbox-playtest.sh
 - **No player joins:** agents count as players (cq-1ey), so mobs spawn and despawn and crops and saplings grow round each agent within the vanilla radius (128 blocks), as in a connected play test. **Limit:** phantoms never spawn for agents (cq-quf), and nothing a human does (chat, trade, gifts) happens.
 - **Load:** each agent loads and ticks chunks like a player (`view-distance`, `simulation-distance`), so agents far apart cost as much as players far apart.
 
+### Evaluating a play test
+Reuse these scripts; extend them rather than writing throwaway analysis code. They only read.
+```bash
+./scripts/playtest-archive.sh               # after a play test, BEFORE ./playtest.sh reset: copies it to ~/.local/share/civquest-playtests/<date>-ptN
+A=~/.local/share/civquest-playtests/<name>
+python3 -I scripts/playtest-eval.py "$A"    # report: deaths, settlement, standing still, watchdog, pushes, combat, failed asks
+python3 -I scripts/playtest-eval.py "$A" --agent bert                     # one agent's key events
+python3 -I scripts/playtest-eval.py "$A" --agent bert --ticks 11000:13500 # what it did between two world ticks
+python3 -I scripts/playtest-world.py "$A"   # cabins in the saved world: missing cells, gaps under the floor
+python3 -I scripts/playtest-paths.py "$A"/state/logs/playtest-events.jsonl  # retraced paths
+```
+- Both also read sandbox play test archives (`sandbox-playtest.sh`).
+- Judge deaths and chat from the run's own `server/logs/latest.log`: `state/server.log` is appended to across runs and counts old ones.
+- "Standing still" includes declared rests (a night in a cabin); check the rests and watchdog reports before calling it a stall.
+- `playtest-world.py` finds cabins from what the shelter work asked for; compare a missing cell with later `HARVEST_BREAK` asks there before blaming placement.
+
 ## Architecture Overview
 
 _Add a brief overview of your project architecture_
