@@ -27,8 +27,15 @@ Feature: Moving up and down
     Then blocks beside water may be broken
     But blocks beside lava may not
 
+  @built
+  Scenario: Reaching air before drowning
+    Given an agent under water and low on air
+    Then it swims to air, going round a ceiling if need be
+    And where no open water leads to air it breaks a way through, if it is allowed to
+    # cq-cly
+
   @partial
   Scenario: Getting out of water
-    Given an agent in water
-    Then it climbs onto the bank, and reaches air before it can drown
-    # cq-cly
+    Given an agent in water with air to breathe
+    Then it makes for dry land and climbs onto the bank
+    # cq-74k: dry land is poorly recognised underground

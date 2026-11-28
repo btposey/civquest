@@ -12,4 +12,4 @@ Feature: How agents decide and fail
     Given an agent is stuck
     Then it is reported plainly, at any hour
     And nothing rescues it in a way that hides the fault
-    # cq-6s1
+    # cq-dun: an agent stuck in an emergency is not yet reported
