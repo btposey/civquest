@@ -90,7 +90,13 @@ cd orchestrator-go && go test -tags livellm -v ./test/integration -run TestLiveL
 ./scripts/check-capability-coverage.sh --deep    # Also verify Go tests via `go test -list`
 ```
 - Matrix: `doc/capability-coverage.yaml` (source of truth) and `doc/capability-coverage.md` (generated via `--emit-md`).
-- **Definition of Done:** a new agent feature or capability is not done until it has a row in the matrix and a smoke test (integration-sim, replay, GameTest or live level; a unit test alone does not count).
+- **Definition of Done:** a new agent feature or capability is not done until it has a row in the matrix and a smoke test (integration-sim, replay, GameTest or live level; a unit test alone does not count), and its gameplay specification in `doc/specs` is current (see below).
+
+### Gameplay Specifications (`doc/specs`)
+- One Gherkin `.feature` file per feature, describing the behavior **wanted** in the game, in game terms with no code names. Read the relevant file before changing a behavior. `doc/specs/README.md` has the conventions.
+- **Definition of Done:** when a desired behavior is stated or changed, or a feature's status changes, update its scenario in the same piece of work. Add a file for a feature that has none.
+- Status tags: `@built` (implemented and covered by tests, not necessarily seen in play), `@partial`, `@planned`, `@to-confirm`. Do not mark unverified work `@built`.
+- A spec records what is wanted; ADRs record how it is built. Where they disagree, tag the scenario `@to-confirm` and ask.
 
 ### NeoForge Server Mod
 ```bash

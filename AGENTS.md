@@ -61,6 +61,17 @@ Before beginning work on any subsystem, read the corresponding progressive disco
 
 ---
 
+## Gameplay Specifications (`doc/specs`)
+
+Desired gameplay behavior is written as Gherkin, one `.feature` file per feature, in game terms with no code names. See [doc/specs/README.md](file:///home/brian/Workspaces/btposey/civquest/doc/specs/README.md).
+
+- Read the relevant file before changing a behavior.
+- **Definition of Done:** when a desired behavior is stated or changed, or a feature's status changes, update its scenario in the same piece of work. Add a file for a feature that has none.
+- Status tags: `@built` (implemented and covered by tests, not necessarily seen in play), `@partial`, `@planned`, `@to-confirm`. Do not mark unverified work `@built`.
+- Specs record what is wanted; ADRs record how it is built. Where they disagree, tag the scenario `@to-confirm` and ask the operator.
+
+---
+
 ## 4. Architectural Decision Records (`doc/adr`)
 
 Major technical decisions are formally recorded in `doc/adr/`:
