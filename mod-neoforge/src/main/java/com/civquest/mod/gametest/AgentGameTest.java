@@ -1952,6 +1952,7 @@ public class AgentGameTest {
     private static final int SURFACE_POOL_ARENA_Y = 80;
     private static final int RESOURCE_ARENA_Y = 90;
     private static final int FLIGHT_ARENA_Y = 100;
+    private static final int SURVEY_ARENA_Y = 265;
     private static final int POOL_DEPTH = 5;
 
     /** A walled 3x3 pool, POOL_DEPTH water blocks on a stone floor, with air above. */
@@ -2011,6 +2012,69 @@ public class AgentGameTest {
                 && b.getPos().getY() == hidden.getY() && b.getPos().getZ() == hidden.getZ()
                 && b.getBlockId().equals("minecraft:gold_ore")), "Buried ore must stay unseen");
         manager.despawnAgent(helper.getLevel().getServer(), "agent-gt-resources").join();
+        helper.succeed();
+    }
+
+    // cq-vce: the ground survey tells terrain, what may be cleared and what is someone's, column
+    // by column, and rides on the agent's frame.
+    @GameTest(template = "empty3x3x3")
+    public static void testGroundSurveyReadsTheSite(GameTestHelper helper) {
+        AgentEntityManager manager = new AgentEntityManager();
+        int y = SURVEY_ARENA_Y;
+        stoneFloor(helper, -5, 5, y);
+        BlockPos hollow = new BlockPos(2, y, 2);
+        helper.setBlock(hollow, Blocks.AIR);
+        BlockPos water = new BlockPos(-2, y, 2);
+        helper.setBlock(water.below(), Blocks.STONE);
+        helper.setBlock(water, Blocks.WATER);
+        BlockPos lava = new BlockPos(-2, y, -2);
+        helper.setBlock(lava.below(), Blocks.STONE);
+        helper.setBlock(lava, Blocks.LAVA);
+        BlockPos grass = new BlockPos(1, y, -1);
+        helper.setBlock(grass, Blocks.GRASS_BLOCK);
+        BlockPos trunk = new BlockPos(3, y + 1, -3);
+        helper.setBlock(trunk.below(), Blocks.DIRT);
+        helper.setBlock(trunk, Blocks.OAK_LOG);
+        helper.setBlock(trunk.above(), Blocks.OAK_LOG);
+        BlockPos leaves = trunk.above(2);
+        helper.setBlock(leaves, Blocks.OAK_LEAVES);
+        BlockPos post = new BlockPos(-3, y + 1, 0); // a log on stone: someone's
+        helper.setBlock(post, Blocks.OAK_LOG);
+        BlockPos planks = new BlockPos(3, y + 1, 0);
+        helper.setBlock(planks, Blocks.OAK_PLANKS);
+        BlockPos hedge = new BlockPos(0, y + 1, -3);
+        helper.setBlock(hedge, Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+        var survey = com.civquest.mod.sensory.GroundSurveyor.survey(helper.getLevel(),
+                helper.absolutePos(new BlockPos(0, y + 1, 0)));
+        java.util.function.BiFunction<java.util.List<Integer>, BlockPos, Boolean> has = (list, cell) -> {
+            BlockPos at = helper.absolutePos(cell);
+            int dx = at.getX() - survey.getOrigin().getX();
+            int dy = at.getY() - survey.getOrigin().getY();
+            int dz = at.getZ() - survey.getOrigin().getZ();
+            return (list.get(dx + dz * survey.getSize()) & (1 << dy)) != 0;
+        };
+        BlockPos floor = new BlockPos(0, y, 1);
+        helper.assertTrue(has.apply(survey.getTerrainList(), floor), "the floor is terrain");
+        helper.assertTrue(!has.apply(survey.getTerrainList(), hollow) && !has.apply(survey.getOccupiedList(), hollow),
+                "a hollow is empty");
+        helper.assertTrue(has.apply(survey.getWaterList(), water) && !has.apply(survey.getOccupiedList(), water),
+                "water is reported and can be built into");
+        helper.assertTrue(has.apply(survey.getLavaList(), lava), "lava is reported");
+        helper.assertTrue(has.apply(survey.getSoilList(), grass), "grass gives dirt");
+        for (BlockPos grown : new BlockPos[] {trunk, leaves}) {
+            helper.assertTrue(has.apply(survey.getOccupiedList(), grown) && !has.apply(survey.getKeptList(), grown)
+                    && !has.apply(survey.getTerrainList(), grown), "a tree may be cleared and is not ground: " + grown);
+        }
+        for (BlockPos built : new BlockPos[] {post, planks, hedge}) {
+            helper.assertTrue(has.apply(survey.getKeptList(), built), "what was built is kept: " + built);
+        }
+        AgentEntity agent = spawnCoverageAgent(helper, manager, "agent-gt-survey", new BlockPos(0, y + 1, 0));
+        helper.assertTrue(new SensoryFrustumCollector().collectFrame(agent, null, null).hasGroundSurvey(),
+                "the frame carries the survey");
+        manager.despawnAgent(helper.getLevel().getServer(), "agent-gt-survey").join();
+        helper.setBlock(water, Blocks.STONE);
+        helper.setBlock(lava, Blocks.STONE);
         helper.succeed();
     }
 

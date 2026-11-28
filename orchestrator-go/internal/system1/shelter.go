@@ -191,10 +191,10 @@ func evaluateDuskNightOutpostShelterLocked(
 	// Only pull toward homeOrigin / ShelterPos when carrying materials to build/light shelter,
 	// or when shelter is already complete and the agent is seeking refuge for the night.
 	distToShelter := math.Hypot(pos.X-targetX, pos.Z-targetZ)
-	if distToShelter > 4.0 && state.givenUpLocked(targetX, targetY, targetZ, frame.WorldTick) {
+	if distToShelter > cabinWalkHome && state.givenUpLocked(targetX, targetY, targetZ, frame.WorldTick) {
 		return nil // no way back was found: neither walk there nor build at it from here
 	}
-	if (hasShelterMaterials || isShelterComplete) && !fitting.fetching() && !timberTrip && distToShelter > 4.0 && !isStuckOrEnclosed {
+	if (hasShelterMaterials || isShelterComplete) && !fitting.fetching() && !timberTrip && distToShelter > cabinWalkHome && !isStuckOrEnclosed {
 		if navState == civquestv1.NavigationState_NAVIGATION_STATE_PATHING {
 			return nil
 		}
@@ -440,7 +440,8 @@ func evaluateDuskNightOutpostShelterLocked(
 		}
 		// A light that never appears is tried on other cells, then left: seen live, one
 		// torch was placed on the same cell 212 times.
-		if inv.hasLight && canPlace && prog.LightTries < shelterLightTries && !frame.Status.IsInWater {
+		if inv.hasLight && canPlace && prog.LightTries < shelterLightTries && !frame.Status.IsInWater &&
+			!(owned && prog.groundPending(frame, inv)) {
 			state.mem.lastShelterPlaceTick = frame.WorldTick
 			lightPos := &civquestv1.BlockPosProto{
 				X: cx + 1,
@@ -478,7 +479,7 @@ func evaluateDuskNightOutpostShelterLocked(
 	}
 
 	// 3. Build the 5x5 Frontier Cabin (ADR-010): the structure bottom-up, then door and windows
-	if owned && prog.BuildIndex < len(cabinIntents) {
+	if owned && prog.BuildIndex < len(cabinIntents) && !prog.groundPending(frame, inv) {
 		// The block is asked for as drawn, from what is held; a door or a window from its fill.
 		fill := ""
 		if at := blueprints.CabinFittingAt(prog.BuildIndex); at != "" && !prog.fittingWalled() {

@@ -302,7 +302,7 @@ func (x ReflexNotice_ReflexType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReflexNotice_ReflexType.Descriptor instead.
 func (ReflexNotice_ReflexType) EnumDescriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{23, 0}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{24, 0}
 }
 
 type IntentReceipt_ReceiptStatus int32
@@ -366,7 +366,7 @@ func (x IntentReceipt_ReceiptStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use IntentReceipt_ReceiptStatus.Descriptor instead.
 func (IntentReceipt_ReceiptStatus) EnumDescriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{24, 0}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{25, 0}
 }
 
 type InteractBlockIntent_InteractionType int32
@@ -433,7 +433,7 @@ func (x InteractBlockIntent_InteractionType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use InteractBlockIntent_InteractionType.Descriptor instead.
 func (InteractBlockIntent_InteractionType) EnumDescriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{32, 0}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{33, 0}
 }
 
 type UseItemIntent_Mode int32
@@ -485,7 +485,7 @@ func (x UseItemIntent_Mode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UseItemIntent_Mode.Descriptor instead.
 func (UseItemIntent_Mode) EnumDescriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{33, 0}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{34, 0}
 }
 
 type CaravanIntent_CaravanAction int32
@@ -543,7 +543,7 @@ func (x CaravanIntent_CaravanAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CaravanIntent_CaravanAction.Descriptor instead.
 func (CaravanIntent_CaravanAction) EnumDescriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{37, 0}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{38, 0}
 }
 
 type Vec3 struct {
@@ -1309,6 +1309,7 @@ type TelemetryFrame struct {
 	ReflexNotices           []*ReflexNotice        `protobuf:"bytes,15,rep,name=reflex_notices,json=reflexNotices,proto3" json:"reflex_notices,omitempty"` // ADR-015 afferent telemetry for Layer 1A in-engine reflexes
 	Receipt                 *IntentReceipt         `protobuf:"bytes,16,opt,name=receipt,proto3" json:"receipt,omitempty"`
 	HorizonSurvey           *HorizonSurveyReport   `protobuf:"bytes,17,opt,name=horizon_survey,json=horizonSurvey,proto3" json:"horizon_survey,omitempty"` // ADR-032 360-degree peripheral horizon survey report
+	GroundSurvey            *GroundSurvey          `protobuf:"bytes,18,opt,name=ground_survey,json=groundSurvey,proto3" json:"ground_survey,omitempty"`    // the ground round and under the agent (cq-vce)
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1462,6 +1463,124 @@ func (x *TelemetryFrame) GetHorizonSurvey() *HorizonSurveyReport {
 	return nil
 }
 
+func (x *TelemetryFrame) GetGroundSurvey() *GroundSurvey {
+	if x != nil {
+		return x.GroundSurvey
+	}
+	return nil
+}
+
+// GroundSurvey is a box of columns centred on the agent, so a footprint can be judged before
+// anything is built on it (cq-vce). Each list holds one mask per column, row-major
+// (x + z*size); bit i is the cell at origin.y + i. A cell in no list is empty.
+type GroundSurvey struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Origin        *BlockPosProto         `protobuf:"bytes,1,opt,name=origin,proto3" json:"origin,omitempty"`             // lowest x, y and z of the box
+	Size          int32                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`                // columns along each side
+	Height        int32                  `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`            // cells per column, at most 32
+	Terrain       []uint32               `protobuf:"varint,4,rep,packed,name=terrain,proto3" json:"terrain,omitempty"`   // solid to stand on; leaves and logs are not terrain
+	Occupied      []uint32               `protobuf:"varint,5,rep,packed,name=occupied,proto3" json:"occupied,omitempty"` // a block cannot be placed here (it is not replaceable)
+	Kept          []uint32               `protobuf:"varint,6,rep,packed,name=kept,proto3" json:"kept,omitempty"`         // occupied and not to be broken: built by someone, or refused
+	Water         []uint32               `protobuf:"varint,7,rep,packed,name=water,proto3" json:"water,omitempty"`
+	Lava          []uint32               `protobuf:"varint,8,rep,packed,name=lava,proto3" json:"lava,omitempty"`
+	Soil          []uint32               `protobuf:"varint,9,rep,packed,name=soil,proto3" json:"soil,omitempty"` // gives dirt when dug
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroundSurvey) Reset() {
+	*x = GroundSurvey{}
+	mi := &file_civquest_v1_civquest_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroundSurvey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroundSurvey) ProtoMessage() {}
+
+func (x *GroundSurvey) ProtoReflect() protoreflect.Message {
+	mi := &file_civquest_v1_civquest_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroundSurvey.ProtoReflect.Descriptor instead.
+func (*GroundSurvey) Descriptor() ([]byte, []int) {
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GroundSurvey) GetOrigin() *BlockPosProto {
+	if x != nil {
+		return x.Origin
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetSize() int32 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *GroundSurvey) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *GroundSurvey) GetTerrain() []uint32 {
+	if x != nil {
+		return x.Terrain
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetOccupied() []uint32 {
+	if x != nil {
+		return x.Occupied
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetKept() []uint32 {
+	if x != nil {
+		return x.Kept
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetWater() []uint32 {
+	if x != nil {
+		return x.Water
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetLava() []uint32 {
+	if x != nil {
+		return x.Lava
+	}
+	return nil
+}
+
+func (x *GroundSurvey) GetSoil() []uint32 {
+	if x != nil {
+		return x.Soil
+	}
+	return nil
+}
+
 type AgentStatus struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	AgentId            string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
@@ -1500,7 +1619,7 @@ type AgentStatus struct {
 
 func (x *AgentStatus) Reset() {
 	*x = AgentStatus{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[13]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1512,7 +1631,7 @@ func (x *AgentStatus) String() string {
 func (*AgentStatus) ProtoMessage() {}
 
 func (x *AgentStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[13]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1525,7 +1644,7 @@ func (x *AgentStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentStatus.ProtoReflect.Descriptor instead.
 func (*AgentStatus) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{13}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AgentStatus) GetAgentId() string {
@@ -1731,7 +1850,7 @@ type FishingState struct {
 
 func (x *FishingState) Reset() {
 	*x = FishingState{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[14]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1743,7 +1862,7 @@ func (x *FishingState) String() string {
 func (*FishingState) ProtoMessage() {}
 
 func (x *FishingState) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[14]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1756,7 +1875,7 @@ func (x *FishingState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FishingState.ProtoReflect.Descriptor instead.
 func (*FishingState) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{14}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *FishingState) GetCast() bool {
@@ -1808,7 +1927,7 @@ type VisibleEntity struct {
 
 func (x *VisibleEntity) Reset() {
 	*x = VisibleEntity{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[15]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1820,7 +1939,7 @@ func (x *VisibleEntity) String() string {
 func (*VisibleEntity) ProtoMessage() {}
 
 func (x *VisibleEntity) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[15]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1833,7 +1952,7 @@ func (x *VisibleEntity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VisibleEntity.ProtoReflect.Descriptor instead.
 func (*VisibleEntity) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{15}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *VisibleEntity) GetEntityId() int32 {
@@ -1941,7 +2060,7 @@ type VisibleBlock struct {
 
 func (x *VisibleBlock) Reset() {
 	*x = VisibleBlock{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[16]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1953,7 +2072,7 @@ func (x *VisibleBlock) String() string {
 func (*VisibleBlock) ProtoMessage() {}
 
 func (x *VisibleBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[16]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1966,7 +2085,7 @@ func (x *VisibleBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VisibleBlock.ProtoReflect.Descriptor instead.
 func (*VisibleBlock) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{16}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *VisibleBlock) GetPos() *BlockPosProto {
@@ -2012,7 +2131,7 @@ type ChatEvent struct {
 
 func (x *ChatEvent) Reset() {
 	*x = ChatEvent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[17]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2024,7 +2143,7 @@ func (x *ChatEvent) String() string {
 func (*ChatEvent) ProtoMessage() {}
 
 func (x *ChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[17]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2037,7 +2156,7 @@ func (x *ChatEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatEvent.ProtoReflect.Descriptor instead.
 func (*ChatEvent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{17}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ChatEvent) GetSenderUuid() string {
@@ -2089,7 +2208,7 @@ type DamageEvent struct {
 
 func (x *DamageEvent) Reset() {
 	*x = DamageEvent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[18]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2101,7 +2220,7 @@ func (x *DamageEvent) String() string {
 func (*DamageEvent) ProtoMessage() {}
 
 func (x *DamageEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[18]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2114,7 +2233,7 @@ func (x *DamageEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DamageEvent.ProtoReflect.Descriptor instead.
 func (*DamageEvent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{18}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DamageEvent) GetSourceType() DamageSourceType {
@@ -2172,7 +2291,7 @@ type TradeRequest struct {
 
 func (x *TradeRequest) Reset() {
 	*x = TradeRequest{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[19]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2184,7 +2303,7 @@ func (x *TradeRequest) String() string {
 func (*TradeRequest) ProtoMessage() {}
 
 func (x *TradeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[19]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2197,7 +2316,7 @@ func (x *TradeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TradeRequest.ProtoReflect.Descriptor instead.
 func (*TradeRequest) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{19}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *TradeRequest) GetPlayerEntityId() int32 {
@@ -2248,7 +2367,7 @@ type FarmlandSurveyEvent struct {
 
 func (x *FarmlandSurveyEvent) Reset() {
 	*x = FarmlandSurveyEvent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[20]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2260,7 +2379,7 @@ func (x *FarmlandSurveyEvent) String() string {
 func (*FarmlandSurveyEvent) ProtoMessage() {}
 
 func (x *FarmlandSurveyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[20]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2273,7 +2392,7 @@ func (x *FarmlandSurveyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FarmlandSurveyEvent.ProtoReflect.Descriptor instead.
 func (*FarmlandSurveyEvent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{20}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FarmlandSurveyEvent) GetBounds() *BoundingBoxProto {
@@ -2322,7 +2441,7 @@ type LandmarkContext struct {
 
 func (x *LandmarkContext) Reset() {
 	*x = LandmarkContext{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[21]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2334,7 +2453,7 @@ func (x *LandmarkContext) String() string {
 func (*LandmarkContext) ProtoMessage() {}
 
 func (x *LandmarkContext) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[21]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2347,7 +2466,7 @@ func (x *LandmarkContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LandmarkContext.ProtoReflect.Descriptor instead.
 func (*LandmarkContext) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{21}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *LandmarkContext) GetLandmarkId() string {
@@ -2387,7 +2506,7 @@ type DeathEvent struct {
 
 func (x *DeathEvent) Reset() {
 	*x = DeathEvent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[22]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2399,7 +2518,7 @@ func (x *DeathEvent) String() string {
 func (*DeathEvent) ProtoMessage() {}
 
 func (x *DeathEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[22]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2412,7 +2531,7 @@ func (x *DeathEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeathEvent.ProtoReflect.Descriptor instead.
 func (*DeathEvent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{22}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DeathEvent) GetAgentId() string {
@@ -2484,7 +2603,7 @@ type ReflexNotice struct {
 
 func (x *ReflexNotice) Reset() {
 	*x = ReflexNotice{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[23]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2496,7 +2615,7 @@ func (x *ReflexNotice) String() string {
 func (*ReflexNotice) ProtoMessage() {}
 
 func (x *ReflexNotice) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[23]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2509,7 +2628,7 @@ func (x *ReflexNotice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReflexNotice.ProtoReflect.Descriptor instead.
 func (*ReflexNotice) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{23}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ReflexNotice) GetReflexType() ReflexNotice_ReflexType {
@@ -2562,7 +2681,7 @@ type IntentReceipt struct {
 
 func (x *IntentReceipt) Reset() {
 	*x = IntentReceipt{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[24]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2574,7 +2693,7 @@ func (x *IntentReceipt) String() string {
 func (*IntentReceipt) ProtoMessage() {}
 
 func (x *IntentReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[24]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2587,7 +2706,7 @@ func (x *IntentReceipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IntentReceipt.ProtoReflect.Descriptor instead.
 func (*IntentReceipt) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{24}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *IntentReceipt) GetBatchId() int64 {
@@ -2654,7 +2773,7 @@ type MotorFacts struct {
 
 func (x *MotorFacts) Reset() {
 	*x = MotorFacts{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[25]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2666,7 +2785,7 @@ func (x *MotorFacts) String() string {
 func (*MotorFacts) ProtoMessage() {}
 
 func (x *MotorFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[25]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2679,7 +2798,7 @@ func (x *MotorFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MotorFacts.ProtoReflect.Descriptor instead.
 func (*MotorFacts) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{25}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *MotorFacts) GetStuck() bool {
@@ -2750,7 +2869,7 @@ type HorizonSector struct {
 
 func (x *HorizonSector) Reset() {
 	*x = HorizonSector{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[26]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2762,7 +2881,7 @@ func (x *HorizonSector) String() string {
 func (*HorizonSector) ProtoMessage() {}
 
 func (x *HorizonSector) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[26]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2775,7 +2894,7 @@ func (x *HorizonSector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HorizonSector.ProtoReflect.Descriptor instead.
 func (*HorizonSector) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{26}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *HorizonSector) GetSectorIndex() int32 {
@@ -2870,7 +2989,7 @@ type HorizonSurveyReport struct {
 
 func (x *HorizonSurveyReport) Reset() {
 	*x = HorizonSurveyReport{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[27]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2882,7 +3001,7 @@ func (x *HorizonSurveyReport) String() string {
 func (*HorizonSurveyReport) ProtoMessage() {}
 
 func (x *HorizonSurveyReport) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[27]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2895,7 +3014,7 @@ func (x *HorizonSurveyReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HorizonSurveyReport.ProtoReflect.Descriptor instead.
 func (*HorizonSurveyReport) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{27}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *HorizonSurveyReport) GetOriginX() float64 {
@@ -2961,7 +3080,7 @@ type IntentBatch struct {
 
 func (x *IntentBatch) Reset() {
 	*x = IntentBatch{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[28]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2973,7 +3092,7 @@ func (x *IntentBatch) String() string {
 func (*IntentBatch) ProtoMessage() {}
 
 func (x *IntentBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[28]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2986,7 +3105,7 @@ func (x *IntentBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IntentBatch.ProtoReflect.Descriptor instead.
 func (*IntentBatch) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{28}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *IntentBatch) GetAgentId() string {
@@ -3057,7 +3176,7 @@ type AgentIntent struct {
 
 func (x *AgentIntent) Reset() {
 	*x = AgentIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[29]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3069,7 +3188,7 @@ func (x *AgentIntent) String() string {
 func (*AgentIntent) ProtoMessage() {}
 
 func (x *AgentIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[29]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3082,7 +3201,7 @@ func (x *AgentIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentIntent.ProtoReflect.Descriptor instead.
 func (*AgentIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{29}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AgentIntent) GetAgentId() string {
@@ -3324,7 +3443,7 @@ type NavigateIntent struct {
 
 func (x *NavigateIntent) Reset() {
 	*x = NavigateIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[30]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3336,7 +3455,7 @@ func (x *NavigateIntent) String() string {
 func (*NavigateIntent) ProtoMessage() {}
 
 func (x *NavigateIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[30]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3349,7 +3468,7 @@ func (x *NavigateIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateIntent.ProtoReflect.Descriptor instead.
 func (*NavigateIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{30}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *NavigateIntent) GetTarget() *Vec3 {
@@ -3420,7 +3539,7 @@ type AttackIntent struct {
 
 func (x *AttackIntent) Reset() {
 	*x = AttackIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[31]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3432,7 +3551,7 @@ func (x *AttackIntent) String() string {
 func (*AttackIntent) ProtoMessage() {}
 
 func (x *AttackIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[31]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3445,7 +3564,7 @@ func (x *AttackIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttackIntent.ProtoReflect.Descriptor instead.
 func (*AttackIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{31}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AttackIntent) GetTargetEntityId() int32 {
@@ -3487,7 +3606,7 @@ type InteractBlockIntent struct {
 
 func (x *InteractBlockIntent) Reset() {
 	*x = InteractBlockIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[32]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3499,7 +3618,7 @@ func (x *InteractBlockIntent) String() string {
 func (*InteractBlockIntent) ProtoMessage() {}
 
 func (x *InteractBlockIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[32]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3512,7 +3631,7 @@ func (x *InteractBlockIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InteractBlockIntent.ProtoReflect.Descriptor instead.
 func (*InteractBlockIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{32}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *InteractBlockIntent) GetPos() *BlockPosProto {
@@ -3550,7 +3669,7 @@ type UseItemIntent struct {
 
 func (x *UseItemIntent) Reset() {
 	*x = UseItemIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[33]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3562,7 +3681,7 @@ func (x *UseItemIntent) String() string {
 func (*UseItemIntent) ProtoMessage() {}
 
 func (x *UseItemIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[33]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3575,7 +3694,7 @@ func (x *UseItemIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseItemIntent.ProtoReflect.Descriptor instead.
 func (*UseItemIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{33}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *UseItemIntent) GetInventorySlot() int32 {
@@ -3631,7 +3750,7 @@ type CraftItemIntent struct {
 
 func (x *CraftItemIntent) Reset() {
 	*x = CraftItemIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[34]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3643,7 +3762,7 @@ func (x *CraftItemIntent) String() string {
 func (*CraftItemIntent) ProtoMessage() {}
 
 func (x *CraftItemIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[34]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3656,7 +3775,7 @@ func (x *CraftItemIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CraftItemIntent.ProtoReflect.Descriptor instead.
 func (*CraftItemIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{34}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CraftItemIntent) GetRecipeId() string {
@@ -3690,7 +3809,7 @@ type SendChatIntent struct {
 
 func (x *SendChatIntent) Reset() {
 	*x = SendChatIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[35]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3702,7 +3821,7 @@ func (x *SendChatIntent) String() string {
 func (*SendChatIntent) ProtoMessage() {}
 
 func (x *SendChatIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[35]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3715,7 +3834,7 @@ func (x *SendChatIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendChatIntent.ProtoReflect.Descriptor instead.
 func (*SendChatIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{35}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SendChatIntent) GetMessage() string {
@@ -3745,7 +3864,7 @@ type RespondTradeIntent struct {
 
 func (x *RespondTradeIntent) Reset() {
 	*x = RespondTradeIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[36]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3757,7 +3876,7 @@ func (x *RespondTradeIntent) String() string {
 func (*RespondTradeIntent) ProtoMessage() {}
 
 func (x *RespondTradeIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[36]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3770,7 +3889,7 @@ func (x *RespondTradeIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RespondTradeIntent.ProtoReflect.Descriptor instead.
 func (*RespondTradeIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{36}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *RespondTradeIntent) GetPlayerEntityId() int32 {
@@ -3820,7 +3939,7 @@ type CaravanIntent struct {
 
 func (x *CaravanIntent) Reset() {
 	*x = CaravanIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[37]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3832,7 +3951,7 @@ func (x *CaravanIntent) String() string {
 func (*CaravanIntent) ProtoMessage() {}
 
 func (x *CaravanIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[37]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3845,7 +3964,7 @@ func (x *CaravanIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaravanIntent.ProtoReflect.Descriptor instead.
 func (*CaravanIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{37}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CaravanIntent) GetAction() CaravanIntent_CaravanAction {
@@ -3887,7 +4006,7 @@ type BuildBlockIntent struct {
 
 func (x *BuildBlockIntent) Reset() {
 	*x = BuildBlockIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[38]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3899,7 +4018,7 @@ func (x *BuildBlockIntent) String() string {
 func (*BuildBlockIntent) ProtoMessage() {}
 
 func (x *BuildBlockIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[38]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3912,7 +4031,7 @@ func (x *BuildBlockIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildBlockIntent.ProtoReflect.Descriptor instead.
 func (*BuildBlockIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{38}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *BuildBlockIntent) GetTargetVoxel() *BlockPosProto {
@@ -3949,7 +4068,7 @@ type CreateWrittenBookIntent struct {
 
 func (x *CreateWrittenBookIntent) Reset() {
 	*x = CreateWrittenBookIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[39]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3961,7 +4080,7 @@ func (x *CreateWrittenBookIntent) String() string {
 func (*CreateWrittenBookIntent) ProtoMessage() {}
 
 func (x *CreateWrittenBookIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[39]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3974,7 +4093,7 @@ func (x *CreateWrittenBookIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWrittenBookIntent.ProtoReflect.Descriptor instead.
 func (*CreateWrittenBookIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{39}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateWrittenBookIntent) GetTitle() string {
@@ -4026,7 +4145,7 @@ type PlaceSignpostIntent struct {
 
 func (x *PlaceSignpostIntent) Reset() {
 	*x = PlaceSignpostIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[40]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4038,7 +4157,7 @@ func (x *PlaceSignpostIntent) String() string {
 func (*PlaceSignpostIntent) ProtoMessage() {}
 
 func (x *PlaceSignpostIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[40]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4051,7 +4170,7 @@ func (x *PlaceSignpostIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceSignpostIntent.ProtoReflect.Descriptor instead.
 func (*PlaceSignpostIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{40}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *PlaceSignpostIntent) GetPos() *BlockPosProto {
@@ -4107,7 +4226,7 @@ type TransferContainerIntent struct {
 
 func (x *TransferContainerIntent) Reset() {
 	*x = TransferContainerIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[41]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4119,7 +4238,7 @@ func (x *TransferContainerIntent) String() string {
 func (*TransferContainerIntent) ProtoMessage() {}
 
 func (x *TransferContainerIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[41]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4132,7 +4251,7 @@ func (x *TransferContainerIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferContainerIntent.ProtoReflect.Descriptor instead.
 func (*TransferContainerIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{41}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *TransferContainerIntent) GetContainerPos() *BlockPosProto {
@@ -4167,7 +4286,7 @@ type SurveyHorizonIntent struct {
 
 func (x *SurveyHorizonIntent) Reset() {
 	*x = SurveyHorizonIntent{}
-	mi := &file_civquest_v1_civquest_proto_msgTypes[42]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4179,7 +4298,7 @@ func (x *SurveyHorizonIntent) String() string {
 func (*SurveyHorizonIntent) ProtoMessage() {}
 
 func (x *SurveyHorizonIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_civquest_v1_civquest_proto_msgTypes[42]
+	mi := &file_civquest_v1_civquest_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4192,7 +4311,7 @@ func (x *SurveyHorizonIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyHorizonIntent.ProtoReflect.Descriptor instead.
 func (*SurveyHorizonIntent) Descriptor() ([]byte, []int) {
-	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{42}
+	return file_civquest_v1_civquest_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SurveyHorizonIntent) GetNumSectors() int32 {
@@ -4276,7 +4395,7 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"\x10ingredient_slots\x18\x06 \x03(\v2!.civquest.v1.RecipeIngredientSlotR\x0fingredientSlots\x12!\n" +
 	"\frequires_3x3\x18\a \x01(\bR\vrequires3x3\"I\n" +
 	"\x14ExportRecipeResponse\x121\n" +
-	"\arecipes\x18\x01 \x03(\v2\x17.civquest.v1.RecipeNodeR\arecipes\"\xee\a\n" +
+	"\arecipes\x18\x01 \x03(\v2\x17.civquest.v1.RecipeNodeR\arecipes\"\xae\b\n" +
 	"\x0eTelemetryFrame\x12\x1d\n" +
 	"\n" +
 	"world_tick\x18\x01 \x01(\x03R\tworldTick\x12\x1e\n" +
@@ -4297,7 +4416,18 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"\x1alast_processed_sequence_id\x18\x0e \x01(\x03R\x17lastProcessedSequenceId\x12@\n" +
 	"\x0ereflex_notices\x18\x0f \x03(\v2\x19.civquest.v1.ReflexNoticeR\rreflexNotices\x124\n" +
 	"\areceipt\x18\x10 \x01(\v2\x1a.civquest.v1.IntentReceiptR\areceipt\x12G\n" +
-	"\x0ehorizon_survey\x18\x11 \x01(\v2 .civquest.v1.HorizonSurveyReportR\rhorizonSurvey\"\x82\b\n" +
+	"\x0ehorizon_survey\x18\x11 \x01(\v2 .civquest.v1.HorizonSurveyReportR\rhorizonSurvey\x12>\n" +
+	"\rground_survey\x18\x12 \x01(\v2\x19.civquest.v1.GroundSurveyR\fgroundSurvey\"\xf6\x01\n" +
+	"\fGroundSurvey\x122\n" +
+	"\x06origin\x18\x01 \x01(\v2\x1a.civquest.v1.BlockPosProtoR\x06origin\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x05R\x04size\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\x05R\x06height\x12\x18\n" +
+	"\aterrain\x18\x04 \x03(\rR\aterrain\x12\x1a\n" +
+	"\boccupied\x18\x05 \x03(\rR\boccupied\x12\x12\n" +
+	"\x04kept\x18\x06 \x03(\rR\x04kept\x12\x14\n" +
+	"\x05water\x18\a \x03(\rR\x05water\x12\x12\n" +
+	"\x04lava\x18\b \x03(\rR\x04lava\x12\x12\n" +
+	"\x04soil\x18\t \x03(\rR\x04soil\"\x82\b\n" +
 	"\vAgentStatus\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12\x1b\n" +
 	"\tentity_id\x18\x02 \x01(\x05R\bentityId\x12-\n" +
@@ -4649,7 +4779,7 @@ func file_civquest_v1_civquest_proto_rawDescGZIP() []byte {
 }
 
 var file_civquest_v1_civquest_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
-var file_civquest_v1_civquest_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_civquest_v1_civquest_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_civquest_v1_civquest_proto_goTypes = []any{
 	(Weather)(0),                             // 0: civquest.v1.Weather
 	(NavigationState)(0),                     // 1: civquest.v1.NavigationState
@@ -4673,36 +4803,37 @@ var file_civquest_v1_civquest_proto_goTypes = []any{
 	(*RecipeNode)(nil),                       // 19: civquest.v1.RecipeNode
 	(*ExportRecipeResponse)(nil),             // 20: civquest.v1.ExportRecipeResponse
 	(*TelemetryFrame)(nil),                   // 21: civquest.v1.TelemetryFrame
-	(*AgentStatus)(nil),                      // 22: civquest.v1.AgentStatus
-	(*FishingState)(nil),                     // 23: civquest.v1.FishingState
-	(*VisibleEntity)(nil),                    // 24: civquest.v1.VisibleEntity
-	(*VisibleBlock)(nil),                     // 25: civquest.v1.VisibleBlock
-	(*ChatEvent)(nil),                        // 26: civquest.v1.ChatEvent
-	(*DamageEvent)(nil),                      // 27: civquest.v1.DamageEvent
-	(*TradeRequest)(nil),                     // 28: civquest.v1.TradeRequest
-	(*FarmlandSurveyEvent)(nil),              // 29: civquest.v1.FarmlandSurveyEvent
-	(*LandmarkContext)(nil),                  // 30: civquest.v1.LandmarkContext
-	(*DeathEvent)(nil),                       // 31: civquest.v1.DeathEvent
-	(*ReflexNotice)(nil),                     // 32: civquest.v1.ReflexNotice
-	(*IntentReceipt)(nil),                    // 33: civquest.v1.IntentReceipt
-	(*MotorFacts)(nil),                       // 34: civquest.v1.MotorFacts
-	(*HorizonSector)(nil),                    // 35: civquest.v1.HorizonSector
-	(*HorizonSurveyReport)(nil),              // 36: civquest.v1.HorizonSurveyReport
-	(*IntentBatch)(nil),                      // 37: civquest.v1.IntentBatch
-	(*AgentIntent)(nil),                      // 38: civquest.v1.AgentIntent
-	(*NavigateIntent)(nil),                   // 39: civquest.v1.NavigateIntent
-	(*AttackIntent)(nil),                     // 40: civquest.v1.AttackIntent
-	(*InteractBlockIntent)(nil),              // 41: civquest.v1.InteractBlockIntent
-	(*UseItemIntent)(nil),                    // 42: civquest.v1.UseItemIntent
-	(*CraftItemIntent)(nil),                  // 43: civquest.v1.CraftItemIntent
-	(*SendChatIntent)(nil),                   // 44: civquest.v1.SendChatIntent
-	(*RespondTradeIntent)(nil),               // 45: civquest.v1.RespondTradeIntent
-	(*CaravanIntent)(nil),                    // 46: civquest.v1.CaravanIntent
-	(*BuildBlockIntent)(nil),                 // 47: civquest.v1.BuildBlockIntent
-	(*CreateWrittenBookIntent)(nil),          // 48: civquest.v1.CreateWrittenBookIntent
-	(*PlaceSignpostIntent)(nil),              // 49: civquest.v1.PlaceSignpostIntent
-	(*TransferContainerIntent)(nil),          // 50: civquest.v1.TransferContainerIntent
-	(*SurveyHorizonIntent)(nil),              // 51: civquest.v1.SurveyHorizonIntent
+	(*GroundSurvey)(nil),                     // 22: civquest.v1.GroundSurvey
+	(*AgentStatus)(nil),                      // 23: civquest.v1.AgentStatus
+	(*FishingState)(nil),                     // 24: civquest.v1.FishingState
+	(*VisibleEntity)(nil),                    // 25: civquest.v1.VisibleEntity
+	(*VisibleBlock)(nil),                     // 26: civquest.v1.VisibleBlock
+	(*ChatEvent)(nil),                        // 27: civquest.v1.ChatEvent
+	(*DamageEvent)(nil),                      // 28: civquest.v1.DamageEvent
+	(*TradeRequest)(nil),                     // 29: civquest.v1.TradeRequest
+	(*FarmlandSurveyEvent)(nil),              // 30: civquest.v1.FarmlandSurveyEvent
+	(*LandmarkContext)(nil),                  // 31: civquest.v1.LandmarkContext
+	(*DeathEvent)(nil),                       // 32: civquest.v1.DeathEvent
+	(*ReflexNotice)(nil),                     // 33: civquest.v1.ReflexNotice
+	(*IntentReceipt)(nil),                    // 34: civquest.v1.IntentReceipt
+	(*MotorFacts)(nil),                       // 35: civquest.v1.MotorFacts
+	(*HorizonSector)(nil),                    // 36: civquest.v1.HorizonSector
+	(*HorizonSurveyReport)(nil),              // 37: civquest.v1.HorizonSurveyReport
+	(*IntentBatch)(nil),                      // 38: civquest.v1.IntentBatch
+	(*AgentIntent)(nil),                      // 39: civquest.v1.AgentIntent
+	(*NavigateIntent)(nil),                   // 40: civquest.v1.NavigateIntent
+	(*AttackIntent)(nil),                     // 41: civquest.v1.AttackIntent
+	(*InteractBlockIntent)(nil),              // 42: civquest.v1.InteractBlockIntent
+	(*UseItemIntent)(nil),                    // 43: civquest.v1.UseItemIntent
+	(*CraftItemIntent)(nil),                  // 44: civquest.v1.CraftItemIntent
+	(*SendChatIntent)(nil),                   // 45: civquest.v1.SendChatIntent
+	(*RespondTradeIntent)(nil),               // 46: civquest.v1.RespondTradeIntent
+	(*CaravanIntent)(nil),                    // 47: civquest.v1.CaravanIntent
+	(*BuildBlockIntent)(nil),                 // 48: civquest.v1.BuildBlockIntent
+	(*CreateWrittenBookIntent)(nil),          // 49: civquest.v1.CreateWrittenBookIntent
+	(*PlaceSignpostIntent)(nil),              // 50: civquest.v1.PlaceSignpostIntent
+	(*TransferContainerIntent)(nil),          // 51: civquest.v1.TransferContainerIntent
+	(*SurveyHorizonIntent)(nil),              // 52: civquest.v1.SurveyHorizonIntent
 }
 var file_civquest_v1_civquest_proto_depIdxs = []int32{
 	10, // 0: civquest.v1.BoundingBoxProto.min:type_name -> civquest.v1.BlockPosProto
@@ -4713,80 +4844,82 @@ var file_civquest_v1_civquest_proto_depIdxs = []int32{
 	18, // 5: civquest.v1.RecipeNode.ingredient_slots:type_name -> civquest.v1.RecipeIngredientSlot
 	19, // 6: civquest.v1.ExportRecipeResponse.recipes:type_name -> civquest.v1.RecipeNode
 	0,  // 7: civquest.v1.TelemetryFrame.weather:type_name -> civquest.v1.Weather
-	22, // 8: civquest.v1.TelemetryFrame.status:type_name -> civquest.v1.AgentStatus
-	24, // 9: civquest.v1.TelemetryFrame.visible_entities:type_name -> civquest.v1.VisibleEntity
-	25, // 10: civquest.v1.TelemetryFrame.interesting_blocks:type_name -> civquest.v1.VisibleBlock
-	26, // 11: civquest.v1.TelemetryFrame.incoming_chats:type_name -> civquest.v1.ChatEvent
-	27, // 12: civquest.v1.TelemetryFrame.last_damage_taken:type_name -> civquest.v1.DamageEvent
-	28, // 13: civquest.v1.TelemetryFrame.pending_trade:type_name -> civquest.v1.TradeRequest
-	29, // 14: civquest.v1.TelemetryFrame.farmland_survey:type_name -> civquest.v1.FarmlandSurveyEvent
-	30, // 15: civquest.v1.TelemetryFrame.current_landmark:type_name -> civquest.v1.LandmarkContext
-	31, // 16: civquest.v1.TelemetryFrame.death_event:type_name -> civquest.v1.DeathEvent
-	32, // 17: civquest.v1.TelemetryFrame.reflex_notices:type_name -> civquest.v1.ReflexNotice
-	33, // 18: civquest.v1.TelemetryFrame.receipt:type_name -> civquest.v1.IntentReceipt
-	36, // 19: civquest.v1.TelemetryFrame.horizon_survey:type_name -> civquest.v1.HorizonSurveyReport
-	9,  // 20: civquest.v1.AgentStatus.position:type_name -> civquest.v1.Vec3
-	1,  // 21: civquest.v1.AgentStatus.navigation_state:type_name -> civquest.v1.NavigationState
-	12, // 22: civquest.v1.AgentStatus.inventory:type_name -> civquest.v1.ItemStackProto
-	23, // 23: civquest.v1.AgentStatus.fishing:type_name -> civquest.v1.FishingState
-	12, // 24: civquest.v1.AgentStatus.equipment:type_name -> civquest.v1.ItemStackProto
-	10, // 25: civquest.v1.AgentStatus.air_blocker:type_name -> civquest.v1.BlockPosProto
-	9,  // 26: civquest.v1.FishingState.bobber_pos:type_name -> civquest.v1.Vec3
-	9,  // 27: civquest.v1.VisibleEntity.position:type_name -> civquest.v1.Vec3
-	10, // 28: civquest.v1.VisibleBlock.pos:type_name -> civquest.v1.BlockPosProto
-	2,  // 29: civquest.v1.DamageEvent.source_type:type_name -> civquest.v1.DamageSourceType
-	12, // 30: civquest.v1.TradeRequest.player_offered_items:type_name -> civquest.v1.ItemStackProto
-	11, // 31: civquest.v1.FarmlandSurveyEvent.bounds:type_name -> civquest.v1.BoundingBoxProto
-	9,  // 32: civquest.v1.DeathEvent.death_location:type_name -> civquest.v1.Vec3
-	12, // 33: civquest.v1.DeathEvent.dropped_loot:type_name -> civquest.v1.ItemStackProto
-	4,  // 34: civquest.v1.ReflexNotice.reflex_type:type_name -> civquest.v1.ReflexNotice.ReflexType
-	5,  // 35: civquest.v1.IntentReceipt.status:type_name -> civquest.v1.IntentReceipt.ReceiptStatus
-	34, // 36: civquest.v1.IntentReceipt.facts:type_name -> civquest.v1.MotorFacts
-	35, // 37: civquest.v1.HorizonSurveyReport.sectors:type_name -> civquest.v1.HorizonSector
-	38, // 38: civquest.v1.IntentBatch.intents:type_name -> civquest.v1.AgentIntent
-	39, // 39: civquest.v1.AgentIntent.navigate:type_name -> civquest.v1.NavigateIntent
-	40, // 40: civquest.v1.AgentIntent.attack:type_name -> civquest.v1.AttackIntent
-	41, // 41: civquest.v1.AgentIntent.interact_block:type_name -> civquest.v1.InteractBlockIntent
-	42, // 42: civquest.v1.AgentIntent.use_item:type_name -> civquest.v1.UseItemIntent
-	43, // 43: civquest.v1.AgentIntent.craft_item:type_name -> civquest.v1.CraftItemIntent
-	44, // 44: civquest.v1.AgentIntent.chat:type_name -> civquest.v1.SendChatIntent
-	45, // 45: civquest.v1.AgentIntent.trade_response:type_name -> civquest.v1.RespondTradeIntent
-	46, // 46: civquest.v1.AgentIntent.caravan:type_name -> civquest.v1.CaravanIntent
-	47, // 47: civquest.v1.AgentIntent.build_block:type_name -> civquest.v1.BuildBlockIntent
-	48, // 48: civquest.v1.AgentIntent.create_book:type_name -> civquest.v1.CreateWrittenBookIntent
-	49, // 49: civquest.v1.AgentIntent.place_signpost:type_name -> civquest.v1.PlaceSignpostIntent
-	50, // 50: civquest.v1.AgentIntent.transfer_container:type_name -> civquest.v1.TransferContainerIntent
-	51, // 51: civquest.v1.AgentIntent.survey_horizon:type_name -> civquest.v1.SurveyHorizonIntent
-	9,  // 52: civquest.v1.NavigateIntent.target:type_name -> civquest.v1.Vec3
-	10, // 53: civquest.v1.InteractBlockIntent.pos:type_name -> civquest.v1.BlockPosProto
-	6,  // 54: civquest.v1.InteractBlockIntent.interaction_type:type_name -> civquest.v1.InteractBlockIntent.InteractionType
-	7,  // 55: civquest.v1.UseItemIntent.mode:type_name -> civquest.v1.UseItemIntent.Mode
-	9,  // 56: civquest.v1.UseItemIntent.aim_at:type_name -> civquest.v1.Vec3
-	10, // 57: civquest.v1.CraftItemIntent.workstation_pos:type_name -> civquest.v1.BlockPosProto
-	3,  // 58: civquest.v1.SendChatIntent.target_channel:type_name -> civquest.v1.ChatChannel
-	12, // 59: civquest.v1.RespondTradeIntent.agent_counter_offer:type_name -> civquest.v1.ItemStackProto
-	12, // 60: civquest.v1.RespondTradeIntent.demanded_from_player:type_name -> civquest.v1.ItemStackProto
-	8,  // 61: civquest.v1.CaravanIntent.action:type_name -> civquest.v1.CaravanIntent.CaravanAction
-	10, // 62: civquest.v1.CaravanIntent.fence_pos:type_name -> civquest.v1.BlockPosProto
-	12, // 63: civquest.v1.CaravanIntent.cargo_items:type_name -> civquest.v1.ItemStackProto
-	10, // 64: civquest.v1.BuildBlockIntent.target_voxel:type_name -> civquest.v1.BlockPosProto
-	10, // 65: civquest.v1.CreateWrittenBookIntent.target_lectern_or_shelf:type_name -> civquest.v1.BlockPosProto
-	10, // 66: civquest.v1.PlaceSignpostIntent.pos:type_name -> civquest.v1.BlockPosProto
-	10, // 67: civquest.v1.TransferContainerIntent.container_pos:type_name -> civquest.v1.BlockPosProto
-	12, // 68: civquest.v1.TransferContainerIntent.items:type_name -> civquest.v1.ItemStackProto
-	37, // 69: civquest.v1.CivQuestBridgeService.ConnectAgent:input_type -> civquest.v1.IntentBatch
-	13, // 70: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:input_type -> civquest.v1.SpawnAgentRequest
-	15, // 71: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:input_type -> civquest.v1.DespawnAgentRequest
-	17, // 72: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:input_type -> civquest.v1.ExportRecipeRequest
-	21, // 73: civquest.v1.CivQuestBridgeService.ConnectAgent:output_type -> civquest.v1.TelemetryFrame
-	14, // 74: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:output_type -> civquest.v1.SpawnAgentResponse
-	16, // 75: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:output_type -> civquest.v1.DespawnAgentResponse
-	20, // 76: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:output_type -> civquest.v1.ExportRecipeResponse
-	73, // [73:77] is the sub-list for method output_type
-	69, // [69:73] is the sub-list for method input_type
-	69, // [69:69] is the sub-list for extension type_name
-	69, // [69:69] is the sub-list for extension extendee
-	0,  // [0:69] is the sub-list for field type_name
+	23, // 8: civquest.v1.TelemetryFrame.status:type_name -> civquest.v1.AgentStatus
+	25, // 9: civquest.v1.TelemetryFrame.visible_entities:type_name -> civquest.v1.VisibleEntity
+	26, // 10: civquest.v1.TelemetryFrame.interesting_blocks:type_name -> civquest.v1.VisibleBlock
+	27, // 11: civquest.v1.TelemetryFrame.incoming_chats:type_name -> civquest.v1.ChatEvent
+	28, // 12: civquest.v1.TelemetryFrame.last_damage_taken:type_name -> civquest.v1.DamageEvent
+	29, // 13: civquest.v1.TelemetryFrame.pending_trade:type_name -> civquest.v1.TradeRequest
+	30, // 14: civquest.v1.TelemetryFrame.farmland_survey:type_name -> civquest.v1.FarmlandSurveyEvent
+	31, // 15: civquest.v1.TelemetryFrame.current_landmark:type_name -> civquest.v1.LandmarkContext
+	32, // 16: civquest.v1.TelemetryFrame.death_event:type_name -> civquest.v1.DeathEvent
+	33, // 17: civquest.v1.TelemetryFrame.reflex_notices:type_name -> civquest.v1.ReflexNotice
+	34, // 18: civquest.v1.TelemetryFrame.receipt:type_name -> civquest.v1.IntentReceipt
+	37, // 19: civquest.v1.TelemetryFrame.horizon_survey:type_name -> civquest.v1.HorizonSurveyReport
+	22, // 20: civquest.v1.TelemetryFrame.ground_survey:type_name -> civquest.v1.GroundSurvey
+	10, // 21: civquest.v1.GroundSurvey.origin:type_name -> civquest.v1.BlockPosProto
+	9,  // 22: civquest.v1.AgentStatus.position:type_name -> civquest.v1.Vec3
+	1,  // 23: civquest.v1.AgentStatus.navigation_state:type_name -> civquest.v1.NavigationState
+	12, // 24: civquest.v1.AgentStatus.inventory:type_name -> civquest.v1.ItemStackProto
+	24, // 25: civquest.v1.AgentStatus.fishing:type_name -> civquest.v1.FishingState
+	12, // 26: civquest.v1.AgentStatus.equipment:type_name -> civquest.v1.ItemStackProto
+	10, // 27: civquest.v1.AgentStatus.air_blocker:type_name -> civquest.v1.BlockPosProto
+	9,  // 28: civquest.v1.FishingState.bobber_pos:type_name -> civquest.v1.Vec3
+	9,  // 29: civquest.v1.VisibleEntity.position:type_name -> civquest.v1.Vec3
+	10, // 30: civquest.v1.VisibleBlock.pos:type_name -> civquest.v1.BlockPosProto
+	2,  // 31: civquest.v1.DamageEvent.source_type:type_name -> civquest.v1.DamageSourceType
+	12, // 32: civquest.v1.TradeRequest.player_offered_items:type_name -> civquest.v1.ItemStackProto
+	11, // 33: civquest.v1.FarmlandSurveyEvent.bounds:type_name -> civquest.v1.BoundingBoxProto
+	9,  // 34: civquest.v1.DeathEvent.death_location:type_name -> civquest.v1.Vec3
+	12, // 35: civquest.v1.DeathEvent.dropped_loot:type_name -> civquest.v1.ItemStackProto
+	4,  // 36: civquest.v1.ReflexNotice.reflex_type:type_name -> civquest.v1.ReflexNotice.ReflexType
+	5,  // 37: civquest.v1.IntentReceipt.status:type_name -> civquest.v1.IntentReceipt.ReceiptStatus
+	35, // 38: civquest.v1.IntentReceipt.facts:type_name -> civquest.v1.MotorFacts
+	36, // 39: civquest.v1.HorizonSurveyReport.sectors:type_name -> civquest.v1.HorizonSector
+	39, // 40: civquest.v1.IntentBatch.intents:type_name -> civquest.v1.AgentIntent
+	40, // 41: civquest.v1.AgentIntent.navigate:type_name -> civquest.v1.NavigateIntent
+	41, // 42: civquest.v1.AgentIntent.attack:type_name -> civquest.v1.AttackIntent
+	42, // 43: civquest.v1.AgentIntent.interact_block:type_name -> civquest.v1.InteractBlockIntent
+	43, // 44: civquest.v1.AgentIntent.use_item:type_name -> civquest.v1.UseItemIntent
+	44, // 45: civquest.v1.AgentIntent.craft_item:type_name -> civquest.v1.CraftItemIntent
+	45, // 46: civquest.v1.AgentIntent.chat:type_name -> civquest.v1.SendChatIntent
+	46, // 47: civquest.v1.AgentIntent.trade_response:type_name -> civquest.v1.RespondTradeIntent
+	47, // 48: civquest.v1.AgentIntent.caravan:type_name -> civquest.v1.CaravanIntent
+	48, // 49: civquest.v1.AgentIntent.build_block:type_name -> civquest.v1.BuildBlockIntent
+	49, // 50: civquest.v1.AgentIntent.create_book:type_name -> civquest.v1.CreateWrittenBookIntent
+	50, // 51: civquest.v1.AgentIntent.place_signpost:type_name -> civquest.v1.PlaceSignpostIntent
+	51, // 52: civquest.v1.AgentIntent.transfer_container:type_name -> civquest.v1.TransferContainerIntent
+	52, // 53: civquest.v1.AgentIntent.survey_horizon:type_name -> civquest.v1.SurveyHorizonIntent
+	9,  // 54: civquest.v1.NavigateIntent.target:type_name -> civquest.v1.Vec3
+	10, // 55: civquest.v1.InteractBlockIntent.pos:type_name -> civquest.v1.BlockPosProto
+	6,  // 56: civquest.v1.InteractBlockIntent.interaction_type:type_name -> civquest.v1.InteractBlockIntent.InteractionType
+	7,  // 57: civquest.v1.UseItemIntent.mode:type_name -> civquest.v1.UseItemIntent.Mode
+	9,  // 58: civquest.v1.UseItemIntent.aim_at:type_name -> civquest.v1.Vec3
+	10, // 59: civquest.v1.CraftItemIntent.workstation_pos:type_name -> civquest.v1.BlockPosProto
+	3,  // 60: civquest.v1.SendChatIntent.target_channel:type_name -> civquest.v1.ChatChannel
+	12, // 61: civquest.v1.RespondTradeIntent.agent_counter_offer:type_name -> civquest.v1.ItemStackProto
+	12, // 62: civquest.v1.RespondTradeIntent.demanded_from_player:type_name -> civquest.v1.ItemStackProto
+	8,  // 63: civquest.v1.CaravanIntent.action:type_name -> civquest.v1.CaravanIntent.CaravanAction
+	10, // 64: civquest.v1.CaravanIntent.fence_pos:type_name -> civquest.v1.BlockPosProto
+	12, // 65: civquest.v1.CaravanIntent.cargo_items:type_name -> civquest.v1.ItemStackProto
+	10, // 66: civquest.v1.BuildBlockIntent.target_voxel:type_name -> civquest.v1.BlockPosProto
+	10, // 67: civquest.v1.CreateWrittenBookIntent.target_lectern_or_shelf:type_name -> civquest.v1.BlockPosProto
+	10, // 68: civquest.v1.PlaceSignpostIntent.pos:type_name -> civquest.v1.BlockPosProto
+	10, // 69: civquest.v1.TransferContainerIntent.container_pos:type_name -> civquest.v1.BlockPosProto
+	12, // 70: civquest.v1.TransferContainerIntent.items:type_name -> civquest.v1.ItemStackProto
+	38, // 71: civquest.v1.CivQuestBridgeService.ConnectAgent:input_type -> civquest.v1.IntentBatch
+	13, // 72: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:input_type -> civquest.v1.SpawnAgentRequest
+	15, // 73: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:input_type -> civquest.v1.DespawnAgentRequest
+	17, // 74: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:input_type -> civquest.v1.ExportRecipeRequest
+	21, // 75: civquest.v1.CivQuestBridgeService.ConnectAgent:output_type -> civquest.v1.TelemetryFrame
+	14, // 76: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:output_type -> civquest.v1.SpawnAgentResponse
+	16, // 77: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:output_type -> civquest.v1.DespawnAgentResponse
+	20, // 78: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:output_type -> civquest.v1.ExportRecipeResponse
+	75, // [75:79] is the sub-list for method output_type
+	71, // [71:75] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_civquest_v1_civquest_proto_init() }
@@ -4794,7 +4927,7 @@ func file_civquest_v1_civquest_proto_init() {
 	if File_civquest_v1_civquest_proto != nil {
 		return
 	}
-	file_civquest_v1_civquest_proto_msgTypes[29].OneofWrappers = []any{
+	file_civquest_v1_civquest_proto_msgTypes[30].OneofWrappers = []any{
 		(*AgentIntent_Navigate)(nil),
 		(*AgentIntent_Attack)(nil),
 		(*AgentIntent_InteractBlock)(nil),
@@ -4815,7 +4948,7 @@ func file_civquest_v1_civquest_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_civquest_v1_civquest_proto_rawDesc), len(file_civquest_v1_civquest_proto_rawDesc)),
 			NumEnums:      9,
-			NumMessages:   43,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

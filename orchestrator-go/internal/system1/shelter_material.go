@@ -16,6 +16,8 @@ const (
 	shelterPlaceReach = 5.8
 	// cabinStand is how far from the cabin's centre the builder stands outside its walls.
 	cabinStand = 3.5
+	// cabinWalkHome is how far from the cabin's centre the builder walks back to it.
+	cabinWalkHome = 4.0
 	// shelterApproachTicks is the time one walk to a block is given before another counts:
 	// the body takes a few frames even to report that it is walking.
 	shelterApproachTicks = int64(60)

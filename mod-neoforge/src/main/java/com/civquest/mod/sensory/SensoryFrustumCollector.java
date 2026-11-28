@@ -243,6 +243,7 @@ public class SensoryFrustumCollector {
         // 6. Interesting Blocks & Farmland Survey within R = 16 blocks
         if (deathEvent == null && level != null) {
             collectInterestingBlocks(agent, level, frameBuilder);
+            frameBuilder.setGroundSurvey(GroundSurveyor.survey(level, agent.blockPosition()));
         }
 
         // 7. Events

@@ -541,6 +541,7 @@ func (s *PlaytestSim) buildFrame() *civquestv1.TelemetryFrame {
 		},
 		InterestingBlocks: s.frameBlocks(),
 		LastDamageTaken:   s.pendingDmg,
+		GroundSurvey:      s.groundSurvey(cellOf(s.Pos.X, s.Pos.Y+0.01, s.Pos.Z)),
 	}
 	s.pendingDmg = nil
 	f.Receipt, s.refused = s.refused, nil
@@ -963,7 +964,7 @@ func (s *PlaytestSim) placeBlock(k BlockPosKey, item string) {
 	if _, taken := s.World.Blocks[above]; door && taken {
 		return
 	}
-	if _, taken := s.World.Blocks[k]; taken {
+	if cur, taken := s.World.Blocks[k]; taken && !isSimWater(cur) {
 		return
 	}
 	if !s.withinReach(k, simBlockReach+1.5) {

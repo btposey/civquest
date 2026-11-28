@@ -48,6 +48,10 @@ type shelterLocal struct {
 	// Rejected are the plots passed over (shelter_site.go) and Bivouac the temporary shelter.
 	Rejected rejectedPlots
 	Bivouac  lightPos3
+	// Anchor is the first site given up and Ground the levelling of the one chosen
+	// (shelter_ground.go).
+	Anchor lightPos3
+	Ground groundJob
 	// Unpitched is the last temporary shelter that could not be built: none is pitched by it.
 	Unpitched lightPos3
 	// Rest is why the frame is resting this step, "" when it is not (rest.go); QuietSince is
@@ -116,6 +120,9 @@ type siteMemory struct {
 	Rejected  rejectedPlots
 	Bivouac   lightPos3
 	Unpitched lightPos3
+	// Anchor and Ground: shelter_site.go, shelter_ground.go.
+	Anchor lightPos3
+	Ground groundJob
 }
 
 // shelterLights counts the light placements that have not shown up at the cabin site At. It
@@ -161,6 +168,7 @@ func seedShelterLocalLocked(s *AgentState) shelterLocal {
 // withSite adds what the store remembers about the cabin site: lights and openings.
 func (l shelterLocal) withSite(v siteMemory) shelterLocal {
 	l.Tend.Failed, l.Rejected, l.Bivouac, l.Unpitched = v.Tend, v.Rejected, v.Bivouac, v.Unpitched
+	l.Anchor, l.Ground = v.Anchor, v.Ground
 	if v.Lights.At == lightSite(l.Pos) {
 		l.LightTries = v.Lights.Tries
 	}
@@ -169,7 +177,7 @@ func (l shelterLocal) withSite(v siteMemory) shelterLocal {
 
 func (l shelterLocal) storeWrite() htpda.StoreWrite {
 	return shelterStore{Pos: l.Pos, Built: l.BuildIndex, Site: siteMemory{Lights: shelterLights{At: lightSite(l.Pos), Tries: l.LightTries}, Tend: l.Tend.Failed,
-		Rejected: l.Rejected, Bivouac: l.Bivouac, Unpitched: l.Unpitched}}
+		Rejected: l.Rejected, Bivouac: l.Bivouac, Unpitched: l.Unpitched, Anchor: l.Anchor, Ground: l.Ground}}
 }
 
 // applyShelterStore applies a Shelter frame's Store effect to the durable store.
@@ -245,7 +253,8 @@ func (shelterActivity) eligible(lw *fsmWorld) bool {
 	if lw.tendsShelter() {
 		return true // a temporary shelter, or the finished cabin's doorway or a window
 	}
-	if ctx.State.noCabinFromHere(ctx.Frame.Status.Position) {
+	_, fill := heldFill(ctx.Frame.Status.Inventory)
+	if ctx.State.noCabinFromHere(ctx.Frame.Status.Position, fill) {
 		return false // no cabin is started or reached from here (shelter_site.go)
 	}
 	if skillIsShelterComplete(skillCtx, ctx.Facts) && lw.homeBound() {
@@ -368,6 +377,13 @@ func (a shelterActivity) run(lw *fsmWorld, local any) htpda.Step {
 		return htpda.Step{Op: htpda.OpStay, Intents: intents, Next: prog}
 	case siteNone:
 		return a.exit(lw, prog, nil, !a.fallThrough(lw))
+	}
+	if intents, verdict, fill := lw.levelGround(&prog); verdict != groundReady {
+		if verdict == groundRefused {
+			prog.passOver(fill)
+		}
+		prog.QuietSince = 0
+		return htpda.Step{Op: htpda.OpStay, Intents: intents, Next: prog}
 	}
 	lw.skillCtx.Shelter = &prog
 	fi, done := a.tick(lw)

@@ -559,6 +559,44 @@ private static final long serialVersionUID = 0L;
     return horizonSurvey_ == null ? com.civquest.mod.grpc.v1.HorizonSurveyReport.getDefaultInstance() : horizonSurvey_;
   }
 
+  public static final int GROUND_SURVEY_FIELD_NUMBER = 18;
+  private com.civquest.mod.grpc.v1.GroundSurvey groundSurvey_;
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   * @return Whether the groundSurvey field is set.
+   */
+  @java.lang.Override
+  public boolean hasGroundSurvey() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   * @return The groundSurvey.
+   */
+  @java.lang.Override
+  public com.civquest.mod.grpc.v1.GroundSurvey getGroundSurvey() {
+    return groundSurvey_ == null ? com.civquest.mod.grpc.v1.GroundSurvey.getDefaultInstance() : groundSurvey_;
+  }
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   */
+  @java.lang.Override
+  public com.civquest.mod.grpc.v1.GroundSurveyOrBuilder getGroundSurveyOrBuilder() {
+    return groundSurvey_ == null ? com.civquest.mod.grpc.v1.GroundSurvey.getDefaultInstance() : groundSurvey_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -623,6 +661,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000080) != 0)) {
       output.writeMessage(17, getHorizonSurvey());
+    }
+    if (((bitField0_ & 0x00000100) != 0)) {
+      output.writeMessage(18, getGroundSurvey());
     }
     getUnknownFields().writeTo(output);
   }
@@ -700,6 +741,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(17, getHorizonSurvey());
     }
+    if (((bitField0_ & 0x00000100) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(18, getGroundSurvey());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -772,6 +817,11 @@ private static final long serialVersionUID = 0L;
       if (!getHorizonSurvey()
           .equals(other.getHorizonSurvey())) return false;
     }
+    if (hasGroundSurvey() != other.hasGroundSurvey()) return false;
+    if (hasGroundSurvey()) {
+      if (!getGroundSurvey()
+          .equals(other.getGroundSurvey())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -843,6 +893,10 @@ private static final long serialVersionUID = 0L;
     if (hasHorizonSurvey()) {
       hash = (37 * hash) + HORIZON_SURVEY_FIELD_NUMBER;
       hash = (53 * hash) + getHorizonSurvey().hashCode();
+    }
+    if (hasGroundSurvey()) {
+      hash = (37 * hash) + GROUND_SURVEY_FIELD_NUMBER;
+      hash = (53 * hash) + getGroundSurvey().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -986,6 +1040,7 @@ private static final long serialVersionUID = 0L;
         getReflexNoticesFieldBuilder();
         getReceiptFieldBuilder();
         getHorizonSurveyFieldBuilder();
+        getGroundSurveyFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1064,6 +1119,11 @@ private static final long serialVersionUID = 0L;
       if (horizonSurveyBuilder_ != null) {
         horizonSurveyBuilder_.dispose();
         horizonSurveyBuilder_ = null;
+      }
+      groundSurvey_ = null;
+      if (groundSurveyBuilder_ != null) {
+        groundSurveyBuilder_.dispose();
+        groundSurveyBuilder_ = null;
       }
       return this;
     }
@@ -1201,6 +1261,12 @@ private static final long serialVersionUID = 0L;
             ? horizonSurvey_
             : horizonSurveyBuilder_.build();
         to_bitField0_ |= 0x00000080;
+      }
+      if (((from_bitField0_ & 0x00020000) != 0)) {
+        result.groundSurvey_ = groundSurveyBuilder_ == null
+            ? groundSurvey_
+            : groundSurveyBuilder_.build();
+        to_bitField0_ |= 0x00000100;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1362,6 +1428,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasHorizonSurvey()) {
         mergeHorizonSurvey(other.getHorizonSurvey());
       }
+      if (other.hasGroundSurvey()) {
+        mergeGroundSurvey(other.getGroundSurvey());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1521,6 +1590,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00010000;
               break;
             } // case 138
+            case 146: {
+              input.readMessage(
+                  getGroundSurveyFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00020000;
+              break;
+            } // case 146
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3841,6 +3917,163 @@ private static final long serialVersionUID = 0L;
         horizonSurvey_ = null;
       }
       return horizonSurveyBuilder_;
+    }
+
+    private com.civquest.mod.grpc.v1.GroundSurvey groundSurvey_;
+    private com.google.protobuf.SingleFieldBuilder<
+        com.civquest.mod.grpc.v1.GroundSurvey, com.civquest.mod.grpc.v1.GroundSurvey.Builder, com.civquest.mod.grpc.v1.GroundSurveyOrBuilder> groundSurveyBuilder_;
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     * @return Whether the groundSurvey field is set.
+     */
+    public boolean hasGroundSurvey() {
+      return ((bitField0_ & 0x00020000) != 0);
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     * @return The groundSurvey.
+     */
+    public com.civquest.mod.grpc.v1.GroundSurvey getGroundSurvey() {
+      if (groundSurveyBuilder_ == null) {
+        return groundSurvey_ == null ? com.civquest.mod.grpc.v1.GroundSurvey.getDefaultInstance() : groundSurvey_;
+      } else {
+        return groundSurveyBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public Builder setGroundSurvey(com.civquest.mod.grpc.v1.GroundSurvey value) {
+      if (groundSurveyBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        groundSurvey_ = value;
+      } else {
+        groundSurveyBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00020000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public Builder setGroundSurvey(
+        com.civquest.mod.grpc.v1.GroundSurvey.Builder builderForValue) {
+      if (groundSurveyBuilder_ == null) {
+        groundSurvey_ = builderForValue.build();
+      } else {
+        groundSurveyBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00020000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public Builder mergeGroundSurvey(com.civquest.mod.grpc.v1.GroundSurvey value) {
+      if (groundSurveyBuilder_ == null) {
+        if (((bitField0_ & 0x00020000) != 0) &&
+          groundSurvey_ != null &&
+          groundSurvey_ != com.civquest.mod.grpc.v1.GroundSurvey.getDefaultInstance()) {
+          getGroundSurveyBuilder().mergeFrom(value);
+        } else {
+          groundSurvey_ = value;
+        }
+      } else {
+        groundSurveyBuilder_.mergeFrom(value);
+      }
+      if (groundSurvey_ != null) {
+        bitField0_ |= 0x00020000;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public Builder clearGroundSurvey() {
+      bitField0_ = (bitField0_ & ~0x00020000);
+      groundSurvey_ = null;
+      if (groundSurveyBuilder_ != null) {
+        groundSurveyBuilder_.dispose();
+        groundSurveyBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public com.civquest.mod.grpc.v1.GroundSurvey.Builder getGroundSurveyBuilder() {
+      bitField0_ |= 0x00020000;
+      onChanged();
+      return getGroundSurveyFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    public com.civquest.mod.grpc.v1.GroundSurveyOrBuilder getGroundSurveyOrBuilder() {
+      if (groundSurveyBuilder_ != null) {
+        return groundSurveyBuilder_.getMessageOrBuilder();
+      } else {
+        return groundSurvey_ == null ?
+            com.civquest.mod.grpc.v1.GroundSurvey.getDefaultInstance() : groundSurvey_;
+      }
+    }
+    /**
+     * <pre>
+     * the ground round and under the agent (cq-vce)
+     * </pre>
+     *
+     * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        com.civquest.mod.grpc.v1.GroundSurvey, com.civquest.mod.grpc.v1.GroundSurvey.Builder, com.civquest.mod.grpc.v1.GroundSurveyOrBuilder> 
+        getGroundSurveyFieldBuilder() {
+      if (groundSurveyBuilder_ == null) {
+        groundSurveyBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            com.civquest.mod.grpc.v1.GroundSurvey, com.civquest.mod.grpc.v1.GroundSurvey.Builder, com.civquest.mod.grpc.v1.GroundSurveyOrBuilder>(
+                getGroundSurvey(),
+                getParentForChildren(),
+                isClean());
+        groundSurvey_ = null;
+      }
+      return groundSurveyBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:civquest.v1.TelemetryFrame)

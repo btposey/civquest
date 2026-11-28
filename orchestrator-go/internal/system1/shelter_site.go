@@ -22,9 +22,8 @@ const (
 	plotSpacing = int32(10)
 	plotHalf    = int32(4)
 	plotRings   = 2
-	// plotRejects bounds the plots passed over as uneven or unreachable; after that the next
-	// free one is built on as it is.
-	plotRejects = 6
+	// plotRejects is the number of plots remembered as passed over: all those round a site.
+	plotRejects = 25
 	plotWalk    = int64(40)
 )
 
@@ -40,11 +39,71 @@ func (s *AgentState) plotReg() PlotRegistry {
 
 // rejectedPlots are the plots this agent has passed over.
 type rejectedPlots struct {
-	At [plotRejects]db.Plot
+	At [plotRejects]passedPlot
 	N  int
 }
 
-func (r rejectedPlots) has(p db.Plot) bool { return slices.Contains(r.At[:r.N], p) }
+// passedPlot is a plot passed over: for good, or, when Fill is set, until that much fill is
+// held (shelter_ground.go).
+type passedPlot struct {
+	Plot db.Plot
+	Fill int
+}
+
+// has reports that p is passed over for a builder holding that much fill.
+func (r rejectedPlots) has(p db.Plot, fill int) bool {
+	return slices.ContainsFunc(r.At[:r.N], func(e passedPlot) bool { return e.Plot == p && (e.Fill == 0 || fill < e.Fill) })
+}
+
+// add remembers p, forgetting the oldest when there is no room.
+func (r *rejectedPlots) add(p db.Plot, fill int) {
+	if i := slices.IndexFunc(r.At[:r.N], func(e passedPlot) bool { return e.Plot == p }); i >= 0 {
+		r.At[i].Fill = fill
+		return
+	}
+	if r.N == plotRejects {
+		r.N = copy(r.At[:], r.At[1:])
+	}
+	r.At[r.N] = passedPlot{Plot: p, Fill: fill}
+	r.N++
+}
+
+func plotAt(b *civquestv1.BlockPosProto) db.Plot { return db.Plot{X: b.X, Z: b.Z, Half: plotHalf} }
+
+// passOver gives up the site at l.Pos, with the fill lacked when that is why. An agent without
+// a settlement looks for its next site round the first one it gave up.
+func (l *shelterLocal) passOver(fill int) {
+	if l.Pos == nil {
+		return
+	}
+	if !l.Anchor.Set {
+		l.Anchor = lightSite(l.Pos)
+	}
+	l.Rejected.add(plotAt(l.Pos), fill)
+	l.Pos, l.WalkTick, l.Ground = nil, 0, groundJob{}
+}
+
+// anchored is the stand-in settlement an agent without one chooses further sites round.
+func anchored(at lightPos3) Settlement {
+	return Settlement{Kind: SettlementHomestead, Pos: [3]float64{float64(at.X), float64(at.Y), float64(at.Z)}}
+}
+
+// plotsSpentLocked reports that every site to be had from pos has been passed over, so no
+// cabin can be started here. state.mu held.
+func (s *AgentState) plotsSpentLocked(pos *civquestv1.Vec3, fill int) bool {
+	if s.CabinBuilt > 0 {
+		return false
+	}
+	st, settled := s.settlementLocked()
+	if !settled {
+		if !s.construction.site.Anchor.Set {
+			return false
+		}
+		st = anchored(s.construction.site.Anchor)
+	}
+	return withinRange(pos, st.Pos[0], st.Pos[2], homeRange) &&
+		!slices.ContainsFunc(plotCandidates(st), func(p db.Plot) bool { return !s.construction.site.Rejected.has(p, fill) })
+}
 
 // plotCandidates lists the plots round a settlement, nearest ring first, in an order every
 // agent shares. A homestead is its owner's alone, so its centre is a plot too.
@@ -86,8 +145,9 @@ func offSite(st Settlement, pos *civquestv1.Vec3, b *civquestv1.BlockPosProto) b
 }
 
 // noCabinFromHere reports that there is no cabin work to be had where the agent stands: its
-// started cabin is out of range, or it has none and is away from its settlement.
-func (s *AgentState) noCabinFromHere(pos *civquestv1.Vec3) bool {
+// started cabin is out of range, or it has none and is away from its settlement or has passed
+// over every site to be had.
+func (s *AgentState) noCabinFromHere(pos *civquestv1.Vec3, fill int) bool {
 	if pos == nil {
 		return false
 	}
@@ -97,7 +157,7 @@ func (s *AgentState) noCabinFromHere(pos *civquestv1.Vec3) bool {
 	if s.CabinBuilt > 0 && s.ShelterPos != nil {
 		return !nearBlock(pos, s.ShelterPos, homeRange) && !(settled && offSite(st, pos, s.ShelterPos))
 	}
-	return settled && !withinRange(pos, st.Pos[0], st.Pos[2], homeRange)
+	return settled && !withinRange(pos, st.Pos[0], st.Pos[2], homeRange) || s.plotsSpentLocked(pos, fill)
 }
 
 // timberTripLocked reports that a plot's builder is short of blocks with a tree in view, so
@@ -122,6 +182,10 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 	}
 	st, settled := s.Settlement()
 	reg, tick := s.plotReg(), lw.Tick()
+	_, fill := heldFill(frame.Status.Inventory)
+	if l.BuildIndex == 0 && l.Pos != nil && l.Rejected.has(plotAt(l.Pos), fill) {
+		l.Pos = nil // the store still names a site since given up
+	}
 	if l.BuildIndex > 0 && l.Pos != nil {
 		switch {
 		case settled && offSite(st, pos, l.Pos):
@@ -137,7 +201,13 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 		}
 	}
 	if !settled {
-		return nil, siteBuild
+		if l.Anchor.Set && !withinRange(pos, float64(l.Anchor.X), float64(l.Anchor.Z), homeRange) {
+			l.Anchor, l.Rejected = lightPos3{}, rejectedPlots{} // new country
+		}
+		if !l.Anchor.Set {
+			return nil, siteBuild
+		}
+		st, reg = anchored(l.Anchor), nil
 	}
 	if !withinRange(pos, st.Pos[0], st.Pos[2], homeRange) {
 		return nil, siteNone
@@ -146,7 +216,7 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 	if l.BuildIndex == 0 && inv.buildingBlockCount == 0 && inv.logCount == 0 {
 		return nil, siteBuild // a plot is taken once there is something to build with
 	}
-	free := slices.DeleteFunc(plotCandidates(st), l.Rejected.has)
+	free := slices.DeleteFunc(plotCandidates(st), func(p db.Plot) bool { return l.Rejected.has(p, fill) })
 	var plot db.Plot
 	ok := len(free) > 0
 	if ok && reg == nil {
@@ -163,21 +233,19 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 		l.Pos = &civquestv1.BlockPosProto{X: plot.X, Y: int32(math.Floor(st.Pos[1])), Z: plot.Z}
 		l.WalkTick = 0
 	}
-	reject := func() ([]*civquestv1.AgentIntent, siteVerdict) {
-		if l.Rejected.N == plotRejects {
-			return nil, siteBuild
-		}
-		l.Rejected.At[l.Rejected.N] = plot
-		l.Rejected.N++
-		l.Pos = nil
-		return nil, siteWait
-	}
 	cx, cz := float64(plot.X)+0.5, float64(plot.Z)+0.5
+	if l.Ground.chosenFor(plot.X, plot.Z) {
+		l.Pos.Y = l.Ground.At.Y
+		// Levelled ground that cannot be walked back to is left: nothing would be done at it.
+		if l.Ground.Done && !withinRange(pos, cx, cz, cabinWalkHome) &&
+			!lw.openTo(&civquestv1.Vec3{X: cx, Y: float64(l.Pos.Y), Z: cz}) {
+			l.passOver(0)
+			return nil, siteWait
+		}
+		return nil, siteBuild // the ground is being made level, or is: that work walks itself
+	}
 	if withinRange(pos, cx, cz, 1.5) {
 		l.Pos.Y = int32(math.Floor(pos.Y))
-		if unevenGround(frame, pos) {
-			return reject()
-		}
 		return nil, siteBuild
 	}
 	s.mu.Lock()
@@ -186,7 +254,8 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 	s.mu.Unlock()
 	switch {
 	case givenUp:
-		return reject()
+		l.passOver(0)
+		return nil, siteWait
 	case !goNow:
 		return nil, siteBuild // fetch what to build with first
 	case frame.Status.NavigationState == civquestv1.NavigationState_NAVIGATION_STATE_PATHING ||
@@ -197,26 +266,4 @@ func (lw *fsmWorld) siteCabin(l *shelterLocal) ([]*civquestv1.AgentIntent, siteV
 	return []*civquestv1.AgentIntent{{AgentId: lw.agentID(), Action: &civquestv1.AgentIntent_Navigate{Navigate: &civquestv1.NavigateIntent{
 		Target: &civquestv1.Vec3{X: cx, Y: float64(l.Pos.Y), Z: cz}, SpeedMultiplier: 1.0, ArrivalTolerance: 1,
 	}}}}, siteWait
-}
-
-// unevenGround reports ground round pos that rises above the feet, or falls away on some sides
-// and not on others, as far as the frame shows it.
-func unevenGround(frame *civquestv1.TelemetryFrame, pos *civquestv1.Vec3) bool {
-	solid, f := frameSolid(frame), ladderCell(pos)
-	level := 0
-	for _, d := range horizontalDirs {
-		beside := f
-		beside.X, beside.Y, beside.Z = f.X+int(d[0]), f.Y-1, f.Z+int(d[1])
-		if solid(beside) {
-			level++
-		}
-		for dist := 1; dist <= 2; dist++ {
-			c := f
-			c.X, c.Y, c.Z = f.X+dist*int(d[0]), f.Y+1, f.Z+dist*int(d[1])
-			if solid(c) {
-				return true
-			}
-		}
-	}
-	return level > 0 && level < len(horizontalDirs)
 }

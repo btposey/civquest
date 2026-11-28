@@ -1,7 +1,8 @@
 package system1
 
-// The temporary shelter (cq-3ru): far from home at night an agent walls itself into one cell
-// rather than found another cabin. Nine blocks, the two of the doorway last. Like the cabin's
+// The temporary shelter (cq-3ru): far from home at night, or where no ground will take a
+// cabin, an agent walls itself into one cell on the ground it stands on rather than found
+// another cabin. Nine blocks, the two of the doorway last. Like the cabin's
 // openings it is read off the world against its template, so only its site is remembered; the
 // doorway is broken to leave, and recovery leaves no other way.
 
@@ -38,9 +39,12 @@ func inBivouac(pos *civquestv1.Vec3, site lightPos3) bool {
 
 // farFromHomeLocked reports that no cabin, bed or settlement serves the night from here, nor is
 // a cabin to be built here. state.mu held.
-func (s *AgentState) farFromHomeLocked(pos *civquestv1.Vec3) bool {
+func (s *AgentState) farFromHomeLocked(pos *civquestv1.Vec3, fill int) bool {
 	if nearBlock(pos, s.AssignedBed, homeRange) || s.CabinBuilt > 0 && nearBlock(pos, s.ShelterPos, homeRange) {
 		return false
+	}
+	if s.plotsSpentLocked(pos, fill) {
+		return true // no ground here will take a cabin
 	}
 	if st, settled := s.settlementLocked(); settled {
 		return !withinRange(pos, st.Pos[0], st.Pos[2], homeRange) || s.cabinCompleteLocked()
@@ -61,8 +65,9 @@ func (lw *fsmWorld) bivouacMoveLocked(t cabinTend, sheltering bool) (tendMove, b
 			math.Abs(pos.Y-float64(at.Y)) <= 4
 	}
 	if !near(site) {
+		_, fill := heldFill(frame.Status.Inventory)
 		if !sheltering || frame.Status.GetIsInWater() || inv.buildingBlockCount < bivouacBlocks ||
-			near(s.construction.site.Unpitched) || !s.farFromHomeLocked(pos) {
+			near(s.construction.site.Unpitched) || !s.farFromHomeLocked(pos, fill) {
 			return tendMove{}, false
 		}
 		c := ladderCell(pos)

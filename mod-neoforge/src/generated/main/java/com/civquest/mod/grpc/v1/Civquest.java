@@ -91,6 +91,11 @@ public final class Civquest {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_civquest_v1_TelemetryFrame_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_civquest_v1_GroundSurvey_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_civquest_v1_GroundSurvey_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_civquest_v1_AgentStatus_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -279,7 +284,7 @@ public final class Civquest {
       "2!.civquest.v1.RecipeIngredientSlot\022\024\n\014r" +
       "equires_3x3\030\007 \001(\010\"@\n\024ExportRecipeRespons" +
       "e\022(\n\007recipes\030\001 \003(\0132\027.civquest.v1.RecipeN" +
-      "ode\"\377\005\n\016TelemetryFrame\022\022\n\nworld_tick\030\001 \001" +
+      "ode\"\261\006\n\016TelemetryFrame\022\022\n\nworld_tick\030\001 \001" +
       "(\003\022\023\n\013time_of_day\030\002 \001(\003\022%\n\007weather\030\003 \001(\016" +
       "2\024.civquest.v1.Weather\022\020\n\010biome_id\030\004 \001(\t" +
       "\022(\n\006status\030\005 \001(\0132\030.civquest.v1.AgentStat" +
@@ -298,210 +303,216 @@ public final class Civquest {
       "\003(\0132\031.civquest.v1.ReflexNotice\022+\n\007receip" +
       "t\030\020 \001(\0132\032.civquest.v1.IntentReceipt\0228\n\016h" +
       "orizon_survey\030\021 \001(\0132 .civquest.v1.Horizo" +
-      "nSurveyReport\"\317\005\n\013AgentStatus\022\020\n\010agent_i" +
-      "d\030\001 \001(\t\022\021\n\tentity_id\030\002 \001(\005\022#\n\010position\030\003" +
-      " \001(\0132\021.civquest.v1.Vec3\022\013\n\003yaw\030\004 \001(\002\022\r\n\005" +
-      "pitch\030\005 \001(\002\022\016\n\006health\030\006 \001(\002\022\022\n\nmax_healt" +
-      "h\030\007 \001(\002\022\022\n\nfood_level\030\010 \001(\005\022\022\n\nsaturatio" +
-      "n\030\t \001(\002\022\023\n\013is_sleeping\030\n \001(\010\022\023\n\013is_in_wa" +
-      "ter\030\013 \001(\010\022\022\n\nis_on_fire\030\014 \001(\010\0226\n\020navigat" +
-      "ion_state\030\r \001(\0162\034.civquest.v1.Navigation" +
-      "State\022.\n\tinventory\030\016 \003(\0132\033.civquest.v1.I" +
-      "temStackProto\022\032\n\022leashed_entity_ids\030\017 \003(" +
-      "\005\022\017\n\007stamina\030\020 \001(\002\022\033\n\023navigation_enclose" +
-      "d\030\021 \001(\010\022\021\n\tsubmerged\030\022 \001(\010\022\022\n\nair_supply" +
-      "\030\023 \001(\005\022\026\n\016max_air_supply\030\024 \001(\005\022*\n\007fishin" +
-      "g\030\025 \001(\0132\031.civquest.v1.FishingState\022\022\n\nfe" +
-      "et_block\030\026 \001(\t\022\022\n\nhead_block\030\027 \001(\t\022\024\n\014gr" +
-      "ound_block\030\030 \001(\t\022\024\n\014frozen_ticks\030\031 \001(\005\022." +
-      "\n\tequipment\030\032 \003(\0132\033.civquest.v1.ItemStac" +
-      "kProto\022/\n\013air_blocker\030\033 \001(\0132\032.civquest.v" +
-      "1.BlockPosProto\"c\n\014FishingState\022\014\n\004cast\030" +
-      "\001 \001(\010\022\020\n\010in_water\030\002 \001(\010\022\014\n\004bite\030\003 \001(\010\022%\n" +
-      "\nbobber_pos\030\004 \001(\0132\021.civquest.v1.Vec3\"\227\002\n" +
-      "\rVisibleEntity\022\021\n\tentity_id\030\001 \001(\005\022\014\n\004uui" +
-      "d\030\002 \001(\t\022\023\n\013entity_type\030\003 \001(\t\022\024\n\014display_" +
-      "name\030\004 \001(\t\022#\n\010position\030\005 \001(\0132\021.civquest." +
-      "v1.Vec3\022\020\n\010distance\030\006 \001(\002\022\016\n\006health\030\007 \001(" +
-      "\002\022\022\n\nis_hostile\030\010 \001(\010\022\020\n\010is_tamed\030\t \001(\010\022" +
-      "\024\n\014held_item_id\030\n \001(\t\022\022\n\nfuse_ticks\030\013 \001(" +
-      "\005\022\017\n\007is_baby\030\014 \001(\010\022\022\n\nis_sheared\030\r \001(\010\"|" +
-      "\n\014VisibleBlock\022\'\n\003pos\030\001 \001(\0132\032.civquest.v" +
-      "1.BlockPosProto\022\020\n\010block_id\030\002 \001(\t\022\032\n\022blo" +
-      "ck_state_string\030\003 \001(\t\022\025\n\rbreak_refused\030\004" +
-      " \001(\010\"q\n\tChatEvent\022\023\n\013sender_uuid\030\001 \001(\t\022\023" +
-      "\n\013sender_name\030\002 \001(\t\022\017\n\007message\030\003 \001(\t\022\020\n\010" +
-      "distance\030\004 \001(\002\022\027\n\017sender_is_agent\030\005 \001(\010\"" +
-      "\267\001\n\013DamageEvent\0222\n\013source_type\030\001 \001(\0162\035.c" +
-      "ivquest.v1.DamageSourceType\022\032\n\022attacker_" +
-      "entity_id\030\002 \001(\005\022\025\n\rattacker_uuid\030\003 \001(\t\022\025" +
-      "\n\rattacker_name\030\004 \001(\t\022\025\n\rdamage_amount\030\005" +
-      " \001(\002\022\023\n\013damage_type\030\006 \001(\t\"\246\001\n\014TradeReque" +
-      "st\022\030\n\020player_entity_id\030\001 \001(\005\022\023\n\013player_u" +
-      "uid\030\002 \001(\t\022\023\n\013player_name\030\003 \001(\t\0229\n\024player" +
-      "_offered_items\030\004 \003(\0132\033.civquest.v1.ItemS" +
-      "tackProto\022\027\n\017spoken_proposal\030\005 \001(\t\"\264\001\n\023F" +
-      "armlandSurveyEvent\022-\n\006bounds\030\001 \001(\0132\035.civ" +
-      "quest.v1.BoundingBoxProto\022\027\n\017primary_cro" +
-      "p_id\030\002 \001(\t\022\031\n\021mature_crop_count\030\003 \001(\005\022\035\n" +
-      "\025total_farmland_blocks\030\004 \001(\005\022\033\n\023inferred" +
-      "_owner_uuid\030\005 \001(\t\"N\n\017LandmarkContext\022\023\n\013" +
-      "landmark_id\030\001 \001(\t\022\024\n\014display_name\030\002 \001(\t\022" +
-      "\020\n\010category\030\003 \001(\t\"\363\001\n\nDeathEvent\022\020\n\010agen" +
-      "t_id\030\001 \001(\t\022\022\n\nworld_tick\030\002 \001(\003\022)\n\016death_" +
-      "location\030\003 \001(\0132\021.civquest.v1.Vec3\022\025\n\rdam" +
-      "age_source\030\004 \001(\t\022\030\n\020killer_entity_id\030\005 \001" +
-      "(\005\022\023\n\013killer_uuid\030\006 \001(\t\022\033\n\023killer_displa" +
-      "y_name\030\007 \001(\t\0221\n\014dropped_loot\030\010 \003(\0132\033.civ" +
-      "quest.v1.ItemStackProto\"\334\002\n\014ReflexNotice" +
-      "\0229\n\013reflex_type\030\001 \001(\0162$.civquest.v1.Refl" +
-      "exNotice.ReflexType\022\014\n\004tick\030\002 \001(\003\022\017\n\007det" +
-      "ails\030\003 \001(\t\022\032\n\022preempted_frame_id\030\004 \001(\004\022\016" +
-      "\n\006popped\030\005 \001(\010\"\305\001\n\nReflexType\022\033\n\027REFLEX_" +
-      "TYPE_UNSPECIFIED\020\000\022\036\n\032REFLEX_TYPE_SHIELD" +
-      "_DEFENSE\020\001\022\030\n\024REFLEX_TYPE_AUTO_EAT\020\002\022\033\n\027" +
-      "REFLEX_TYPE_ITEM_VACUUM\020\003\022\025\n\021REFLEX_TYPE" +
-      "_DODGE\020\004\022\024\n\020REFLEX_TYPE_FLEE\020\005\022\026\n\022REFLEX" +
-      "_TYPE_COMBAT\020\006\"\342\003\n\rIntentReceipt\022\020\n\010batc" +
-      "h_id\030\001 \001(\003\022\024\n\014active_index\030\002 \001(\005\0228\n\006stat" +
-      "us\030\003 \001(\0162(.civquest.v1.IntentReceipt.Rec" +
-      "eiptStatus\022\026\n\016failure_reason\030\004 \001(\t\022\031\n\021mo" +
-      "tor_stack_depth\030\005 \001(\005\022\020\n\010frame_id\030\006 \001(\004\022" +
-      "&\n\005facts\030\007 \001(\0132\027.civquest.v1.MotorFacts\"" +
-      "\201\002\n\rReceiptStatus\022\036\n\032RECEIPT_STATUS_UNSP" +
-      "ECIFIED\020\000\022\031\n\025RECEIPT_STATUS_QUEUED\020\001\022\034\n\030" +
-      "RECEIPT_STATUS_EXECUTING\020\002\022\034\n\030RECEIPT_ST" +
-      "ATUS_COMPLETED\020\003\022&\n\"RECEIPT_STATUS_PREEM" +
-      "PTED_BY_REFLEX\020\004\022\031\n\025RECEIPT_STATUS_FAILE" +
-      "D\020\005\022\032\n\026RECEIPT_STATUS_ABORTED\020\006\022\032\n\026RECEI" +
-      "PT_STATUS_TIMEOUT\020\007\"\214\001\n\nMotorFacts\022\r\n\005st" +
-      "uck\030\001 \001(\010\022\020\n\010enclosed\030\002 \001(\010\022\033\n\023blocked_b" +
-      "earing_deg\030\003 \001(\002\022\023\n\013stuck_ticks\030\004 \001(\005\022\020\n" +
-      "\010progress\030\005 \001(\001\022\031\n\021blocked_by_entity\030\006 \001" +
-      "(\010\"\352\001\n\rHorizonSector\022\024\n\014sector_index\030\001 \001" +
-      "(\005\022\023\n\013bearing_deg\030\002 \001(\002\022\024\n\014hit_distance\030" +
-      "\003 \001(\002\022\024\n\014feature_type\030\004 \001(\t\022\024\n\014hit_block" +
-      "_id\030\005 \001(\t\022\r\n\005hit_x\030\006 \001(\001\022\r\n\005hit_y\030\007 \001(\001\022" +
-      "\r\n\005hit_z\030\010 \001(\001\022\027\n\017elevation_delta\030\t \001(\002\022" +
-      "\020\n\010occluded\030\n \001(\010\022\024\n\014open_horizon\030\013 \001(\010\"" +
-      "\263\001\n\023HorizonSurveyReport\022\020\n\010origin_x\030\001 \001(" +
-      "\001\022\020\n\010origin_y\030\002 \001(\001\022\020\n\010origin_z\030\003 \001(\001\022\026\n" +
-      "\016completed_tick\030\004 \001(\003\022\021\n\tmax_range\030\005 \001(\002" +
-      "\022+\n\007sectors\030\006 \003(\0132\032.civquest.v1.HorizonS" +
-      "ector\022\016\n\006frozen\030\007 \001(\010\"\236\001\n\013IntentBatch\022\020\n" +
-      "\010agent_id\030\001 \001(\t\022\020\n\010batch_id\030\002 \001(\003\022\027\n\017flu" +
-      "sh_periphery\030\003 \001(\010\022)\n\007intents\030\004 \003(\0132\030.ci" +
-      "vquest.v1.AgentIntent\022\025\n\rtimeout_ticks\030\005" +
-      " \001(\003\022\020\n\010frame_id\030\006 \001(\004\"\202\006\n\013AgentIntent\022\020" +
-      "\n\010agent_id\030\001 \001(\t\022\023\n\013sequence_id\030\002 \001(\003\022/\n" +
-      "\010navigate\030\003 \001(\0132\033.civquest.v1.NavigateIn" +
-      "tentH\000\022+\n\006attack\030\004 \001(\0132\031.civquest.v1.Att" +
-      "ackIntentH\000\022:\n\016interact_block\030\005 \001(\0132 .ci" +
-      "vquest.v1.InteractBlockIntentH\000\022.\n\010use_i" +
-      "tem\030\006 \001(\0132\032.civquest.v1.UseItemIntentH\000\022" +
-      "2\n\ncraft_item\030\007 \001(\0132\034.civquest.v1.CraftI" +
-      "temIntentH\000\022+\n\004chat\030\010 \001(\0132\033.civquest.v1." +
-      "SendChatIntentH\000\0229\n\016trade_response\030\t \001(\013" +
-      "2\037.civquest.v1.RespondTradeIntentH\000\022-\n\007c" +
-      "aravan\030\n \001(\0132\032.civquest.v1.CaravanIntent" +
-      "H\000\0224\n\013build_block\030\013 \001(\0132\035.civquest.v1.Bu" +
-      "ildBlockIntentH\000\022;\n\013create_book\030\014 \001(\0132$." +
-      "civquest.v1.CreateWrittenBookIntentH\000\022:\n" +
-      "\016place_signpost\030\r \001(\0132 .civquest.v1.Plac" +
-      "eSignpostIntentH\000\022B\n\022transfer_container\030" +
-      "\016 \001(\0132$.civquest.v1.TransferContainerInt" +
-      "entH\000\022:\n\016survey_horizon\030\017 \001(\0132 .civquest" +
-      ".v1.SurveyHorizonIntentH\000B\010\n\006action\"\330\001\n\016" +
-      "NavigateIntent\022!\n\006target\030\001 \001(\0132\021.civques" +
-      "t.v1.Vec3\022\030\n\020speed_multiplier\030\002 \001(\002\022\016\n\006s" +
-      "print\030\003 \001(\010\022\032\n\022allow_break_blocks\030\004 \001(\010\022" +
-      "\037\n\027allow_place_scaffolding\030\005 \001(\010\022\031\n\021arri" +
-      "val_tolerance\030\006 \001(\005\022\021\n\tinto_cell\030\007 \001(\010\022\016" +
-      "\n\006to_air\030\010 \001(\010\"t\n\014AttackIntent\022\030\n\020target" +
-      "_entity_id\030\001 \001(\005\022\024\n\014raise_shield\030\002 \001(\010\022\032" +
-      "\n\022keep_distance_kite\030\003 \001(\010\022\030\n\020flee_immed" +
-      "iately\030\004 \001(\010\"\362\002\n\023InteractBlockIntent\022\'\n\003" +
-      "pos\030\001 \001(\0132\032.civquest.v1.BlockPosProto\022J\n" +
-      "\020interaction_type\030\002 \001(\01620.civquest.v1.In" +
-      "teractBlockIntent.InteractionType\022\030\n\020blo" +
-      "ck_or_item_id\030\003 \001(\t\"\313\001\n\017InteractionType\022" +
-      " \n\034INTERACTION_TYPE_UNSPECIFIED\020\000\022\021\n\rHAR" +
-      "VEST_BREAK\020\001\022\017\n\013PLACE_BLOCK\020\002\022\020\n\014SLEEP_I" +
-      "N_BED\020\003\022\013\n\007WAKE_UP\020\004\022\023\n\017USE_WORKSTATION\020" +
-      "\005\022\r\n\tRING_BELL\020\006\022\033\n\027SHEAR_OR_BOTTLE_BEEH" +
-      "IVE\020\007\022\022\n\016PAVE_ROAD_PATH\020\010\"\256\002\n\rUseItemInt" +
-      "ent\022\026\n\016inventory_slot\030\001 \001(\005\022\035\n\025is_eating" +
-      "_or_drinking\030\002 \001(\010\022\036\n\026equip_armor_or_off" +
-      "hand\030\003 \001(\010\022-\n\004mode\030\004 \001(\0162\037.civquest.v1.U" +
-      "seItemIntent.Mode\022\030\n\020target_entity_id\030\005 " +
-      "\001(\005\022!\n\006aim_at\030\006 \001(\0132\021.civquest.v1.Vec3\"Z" +
-      "\n\004Mode\022\024\n\020MODE_UNSPECIFIED\020\000\022\020\n\014SHEAR_EN" +
-      "TITY\020\001\022\024\n\020CAST_FISHING_ROD\020\002\022\024\n\020REEL_FIS" +
-      "HING_ROD\020\003\"n\n\017CraftItemIntent\022\021\n\trecipe_" +
-      "id\030\001 \001(\t\0223\n\017workstation_pos\030\002 \001(\0132\032.civq" +
-      "uest.v1.BlockPosProto\022\023\n\013batch_count\030\003 \001" +
-      "(\005\"S\n\016SendChatIntent\022\017\n\007message\030\001 \001(\t\0220\n" +
-      "\016target_channel\030\002 \001(\0162\030.civquest.v1.Chat" +
-      "Channel\"\321\001\n\022RespondTradeIntent\022\030\n\020player" +
-      "_entity_id\030\001 \001(\005\022\023\n\013accept_deal\030\002 \001(\010\0228\n" +
-      "\023agent_counter_offer\030\003 \003(\0132\033.civquest.v1" +
-      ".ItemStackProto\0229\n\024demanded_from_player\030" +
-      "\004 \003(\0132\033.civquest.v1.ItemStackProto\022\027\n\017sp" +
-      "oken_response\030\005 \001(\t\"\333\002\n\rCaravanIntent\0228\n" +
-      "\006action\030\001 \001(\0162(.civquest.v1.CaravanInten" +
-      "t.CaravanAction\022\027\n\017beast_entity_id\030\002 \001(\005" +
-      "\022-\n\tfence_pos\030\003 \001(\0132\032.civquest.v1.BlockP" +
-      "osProto\0220\n\013cargo_items\030\004 \003(\0132\033.civquest." +
-      "v1.ItemStackProto\"\225\001\n\rCaravanAction\022\036\n\032C" +
-      "ARAVAN_ACTION_UNSPECIFIED\020\000\022\017\n\013LEASH_BEA" +
-      "ST\020\001\022\021\n\rUNLEASH_BEAST\020\002\022\022\n\016HITCH_TO_FENC" +
-      "E\020\003\022\024\n\020LOAD_BEAST_CHEST\020\004\022\026\n\022UNLOAD_BEAS" +
-      "T_CHEST\020\005\"\177\n\020BuildBlockIntent\0220\n\014target_" +
-      "voxel\030\001 \001(\0132\032.civquest.v1.BlockPosProto\022" +
-      "\032\n\022block_state_string\030\002 \001(\t\022\035\n\025is_tempor" +
-      "ary_scaffold\030\003 \001(\010\"\234\001\n\027CreateWrittenBook" +
-      "Intent\022\r\n\005title\030\001 \001(\t\022\016\n\006author\030\002 \001(\t\022\r\n" +
-      "\005pages\030\003 \003(\t\022;\n\027target_lectern_or_shelf\030" +
-      "\004 \001(\0132\032.civquest.v1.BlockPosProto\022\026\n\016boo" +
-      "kshelf_slot\030\005 \001(\005\"\223\001\n\023PlaceSignpostInten" +
-      "t\022\'\n\003pos\030\001 \001(\0132\032.civquest.v1.BlockPosPro" +
-      "to\022\027\n\017is_hanging_sign\030\002 \001(\010\022\r\n\005line1\030\003 \001" +
-      "(\t\022\r\n\005line2\030\004 \001(\t\022\r\n\005line3\030\005 \001(\t\022\r\n\005line" +
-      "4\030\006 \001(\t\"\230\001\n\027TransferContainerIntent\0221\n\rc" +
-      "ontainer_pos\030\001 \001(\0132\032.civquest.v1.BlockPo" +
-      "sProto\022\036\n\026deposit_into_container\030\002 \001(\010\022*" +
-      "\n\005items\030\003 \003(\0132\033.civquest.v1.ItemStackPro" +
-      "to\"W\n\023SurveyHorizonIntent\022\023\n\013num_sectors" +
-      "\030\001 \001(\005\022\021\n\tmax_range\030\002 \001(\002\022\030\n\020ticks_per_s" +
-      "ector\030\003 \001(\005*\\\n\007Weather\022\027\n\023WEATHER_UNSPEC" +
-      "IFIED\020\000\022\021\n\rWEATHER_CLEAR\020\001\022\020\n\014WEATHER_RA" +
-      "IN\020\002\022\023\n\017WEATHER_THUNDER\020\003*\305\001\n\017Navigation" +
-      "State\022 \n\034NAVIGATION_STATE_UNSPECIFIED\020\000\022" +
-      "\031\n\025NAVIGATION_STATE_IDLE\020\001\022\034\n\030NAVIGATION" +
-      "_STATE_PATHING\020\002\022\032\n\026NAVIGATION_STATE_STU" +
-      "CK\020\003\022\034\n\030NAVIGATION_STATE_ARRIVED\020\004\022\035\n\031NA" +
-      "VIGATION_STATE_BUILDING\020\005*\211\002\n\020DamageSour" +
-      "ceType\022\"\n\036DAMAGE_SOURCE_TYPE_UNSPECIFIED" +
-      "\020\000\022\032\n\026DAMAGE_SOURCE_TYPE_MOB\020\001\022\035\n\031DAMAGE" +
-      "_SOURCE_TYPE_PLAYER\020\002\022\034\n\030DAMAGE_SOURCE_T" +
-      "YPE_ARROW\020\003\022\033\n\027DAMAGE_SOURCE_TYPE_FALL\020\004" +
-      "\022 \n\034DAMAGE_SOURCE_TYPE_EXPLOSION\020\005\022\033\n\027DA" +
-      "MAGE_SOURCE_TYPE_LAVA\020\006\022\034\n\030DAMAGE_SOURCE" +
-      "_TYPE_DROWN\020\007*d\n\013ChatChannel\022\034\n\030CHAT_CHA" +
-      "NNEL_UNSPECIFIED\020\000\022\026\n\022CHAT_CHANNEL_LOCAL" +
-      "\020\001\022\037\n\033CHAT_CHANNEL_CLAN_BROADCAST\020\0022\354\002\n\025" +
-      "CivQuestBridgeService\022I\n\014ConnectAgent\022\030." +
-      "civquest.v1.IntentBatch\032\033.civquest.v1.Te" +
-      "lemetryFrame(\0010\001\022S\n\020SpawnAgentEntity\022\036.c" +
-      "ivquest.v1.SpawnAgentRequest\032\037.civquest." +
-      "v1.SpawnAgentResponse\022Y\n\022DespawnAgentEnt" +
-      "ity\022 .civquest.v1.DespawnAgentRequest\032!." +
-      "civquest.v1.DespawnAgentResponse\022X\n\021Expo" +
-      "rtRecipeGraph\022 .civquest.v1.ExportRecipe" +
-      "Request\032!.civquest.v1.ExportRecipeRespon" +
-      "seBf\n\030com.civquest.mod.grpc.v1P\001ZHgithub" +
-      ".com/btposey/civquest/orchestrator-go/in" +
-      "ternal/proto/v1;civquestv1b\006proto3"
+      "nSurveyReport\0220\n\rground_survey\030\022 \001(\0132\031.c" +
+      "ivquest.v1.GroundSurvey\"\264\001\n\014GroundSurvey" +
+      "\022*\n\006origin\030\001 \001(\0132\032.civquest.v1.BlockPosP" +
+      "roto\022\014\n\004size\030\002 \001(\005\022\016\n\006height\030\003 \001(\005\022\017\n\007te" +
+      "rrain\030\004 \003(\r\022\020\n\010occupied\030\005 \003(\r\022\014\n\004kept\030\006 " +
+      "\003(\r\022\r\n\005water\030\007 \003(\r\022\014\n\004lava\030\010 \003(\r\022\014\n\004soil" +
+      "\030\t \003(\r\"\317\005\n\013AgentStatus\022\020\n\010agent_id\030\001 \001(\t" +
+      "\022\021\n\tentity_id\030\002 \001(\005\022#\n\010position\030\003 \001(\0132\021." +
+      "civquest.v1.Vec3\022\013\n\003yaw\030\004 \001(\002\022\r\n\005pitch\030\005" +
+      " \001(\002\022\016\n\006health\030\006 \001(\002\022\022\n\nmax_health\030\007 \001(\002" +
+      "\022\022\n\nfood_level\030\010 \001(\005\022\022\n\nsaturation\030\t \001(\002" +
+      "\022\023\n\013is_sleeping\030\n \001(\010\022\023\n\013is_in_water\030\013 \001" +
+      "(\010\022\022\n\nis_on_fire\030\014 \001(\010\0226\n\020navigation_sta" +
+      "te\030\r \001(\0162\034.civquest.v1.NavigationState\022." +
+      "\n\tinventory\030\016 \003(\0132\033.civquest.v1.ItemStac" +
+      "kProto\022\032\n\022leashed_entity_ids\030\017 \003(\005\022\017\n\007st" +
+      "amina\030\020 \001(\002\022\033\n\023navigation_enclosed\030\021 \001(\010" +
+      "\022\021\n\tsubmerged\030\022 \001(\010\022\022\n\nair_supply\030\023 \001(\005\022" +
+      "\026\n\016max_air_supply\030\024 \001(\005\022*\n\007fishing\030\025 \001(\013" +
+      "2\031.civquest.v1.FishingState\022\022\n\nfeet_bloc" +
+      "k\030\026 \001(\t\022\022\n\nhead_block\030\027 \001(\t\022\024\n\014ground_bl" +
+      "ock\030\030 \001(\t\022\024\n\014frozen_ticks\030\031 \001(\005\022.\n\tequip" +
+      "ment\030\032 \003(\0132\033.civquest.v1.ItemStackProto\022" +
+      "/\n\013air_blocker\030\033 \001(\0132\032.civquest.v1.Block" +
+      "PosProto\"c\n\014FishingState\022\014\n\004cast\030\001 \001(\010\022\020" +
+      "\n\010in_water\030\002 \001(\010\022\014\n\004bite\030\003 \001(\010\022%\n\nbobber" +
+      "_pos\030\004 \001(\0132\021.civquest.v1.Vec3\"\227\002\n\rVisibl" +
+      "eEntity\022\021\n\tentity_id\030\001 \001(\005\022\014\n\004uuid\030\002 \001(\t" +
+      "\022\023\n\013entity_type\030\003 \001(\t\022\024\n\014display_name\030\004 " +
+      "\001(\t\022#\n\010position\030\005 \001(\0132\021.civquest.v1.Vec3" +
+      "\022\020\n\010distance\030\006 \001(\002\022\016\n\006health\030\007 \001(\002\022\022\n\nis" +
+      "_hostile\030\010 \001(\010\022\020\n\010is_tamed\030\t \001(\010\022\024\n\014held" +
+      "_item_id\030\n \001(\t\022\022\n\nfuse_ticks\030\013 \001(\005\022\017\n\007is" +
+      "_baby\030\014 \001(\010\022\022\n\nis_sheared\030\r \001(\010\"|\n\014Visib" +
+      "leBlock\022\'\n\003pos\030\001 \001(\0132\032.civquest.v1.Block" +
+      "PosProto\022\020\n\010block_id\030\002 \001(\t\022\032\n\022block_stat" +
+      "e_string\030\003 \001(\t\022\025\n\rbreak_refused\030\004 \001(\010\"q\n" +
+      "\tChatEvent\022\023\n\013sender_uuid\030\001 \001(\t\022\023\n\013sende" +
+      "r_name\030\002 \001(\t\022\017\n\007message\030\003 \001(\t\022\020\n\010distanc" +
+      "e\030\004 \001(\002\022\027\n\017sender_is_agent\030\005 \001(\010\"\267\001\n\013Dam" +
+      "ageEvent\0222\n\013source_type\030\001 \001(\0162\035.civquest" +
+      ".v1.DamageSourceType\022\032\n\022attacker_entity_" +
+      "id\030\002 \001(\005\022\025\n\rattacker_uuid\030\003 \001(\t\022\025\n\rattac" +
+      "ker_name\030\004 \001(\t\022\025\n\rdamage_amount\030\005 \001(\002\022\023\n" +
+      "\013damage_type\030\006 \001(\t\"\246\001\n\014TradeRequest\022\030\n\020p" +
+      "layer_entity_id\030\001 \001(\005\022\023\n\013player_uuid\030\002 \001" +
+      "(\t\022\023\n\013player_name\030\003 \001(\t\0229\n\024player_offere" +
+      "d_items\030\004 \003(\0132\033.civquest.v1.ItemStackPro" +
+      "to\022\027\n\017spoken_proposal\030\005 \001(\t\"\264\001\n\023Farmland" +
+      "SurveyEvent\022-\n\006bounds\030\001 \001(\0132\035.civquest.v" +
+      "1.BoundingBoxProto\022\027\n\017primary_crop_id\030\002 " +
+      "\001(\t\022\031\n\021mature_crop_count\030\003 \001(\005\022\035\n\025total_" +
+      "farmland_blocks\030\004 \001(\005\022\033\n\023inferred_owner_" +
+      "uuid\030\005 \001(\t\"N\n\017LandmarkContext\022\023\n\013landmar" +
+      "k_id\030\001 \001(\t\022\024\n\014display_name\030\002 \001(\t\022\020\n\010cate" +
+      "gory\030\003 \001(\t\"\363\001\n\nDeathEvent\022\020\n\010agent_id\030\001 " +
+      "\001(\t\022\022\n\nworld_tick\030\002 \001(\003\022)\n\016death_locatio" +
+      "n\030\003 \001(\0132\021.civquest.v1.Vec3\022\025\n\rdamage_sou" +
+      "rce\030\004 \001(\t\022\030\n\020killer_entity_id\030\005 \001(\005\022\023\n\013k" +
+      "iller_uuid\030\006 \001(\t\022\033\n\023killer_display_name\030" +
+      "\007 \001(\t\0221\n\014dropped_loot\030\010 \003(\0132\033.civquest.v" +
+      "1.ItemStackProto\"\334\002\n\014ReflexNotice\0229\n\013ref" +
+      "lex_type\030\001 \001(\0162$.civquest.v1.ReflexNotic" +
+      "e.ReflexType\022\014\n\004tick\030\002 \001(\003\022\017\n\007details\030\003 " +
+      "\001(\t\022\032\n\022preempted_frame_id\030\004 \001(\004\022\016\n\006poppe" +
+      "d\030\005 \001(\010\"\305\001\n\nReflexType\022\033\n\027REFLEX_TYPE_UN" +
+      "SPECIFIED\020\000\022\036\n\032REFLEX_TYPE_SHIELD_DEFENS" +
+      "E\020\001\022\030\n\024REFLEX_TYPE_AUTO_EAT\020\002\022\033\n\027REFLEX_" +
+      "TYPE_ITEM_VACUUM\020\003\022\025\n\021REFLEX_TYPE_DODGE\020" +
+      "\004\022\024\n\020REFLEX_TYPE_FLEE\020\005\022\026\n\022REFLEX_TYPE_C" +
+      "OMBAT\020\006\"\342\003\n\rIntentReceipt\022\020\n\010batch_id\030\001 " +
+      "\001(\003\022\024\n\014active_index\030\002 \001(\005\0228\n\006status\030\003 \001(" +
+      "\0162(.civquest.v1.IntentReceipt.ReceiptSta" +
+      "tus\022\026\n\016failure_reason\030\004 \001(\t\022\031\n\021motor_sta" +
+      "ck_depth\030\005 \001(\005\022\020\n\010frame_id\030\006 \001(\004\022&\n\005fact" +
+      "s\030\007 \001(\0132\027.civquest.v1.MotorFacts\"\201\002\n\rRec" +
+      "eiptStatus\022\036\n\032RECEIPT_STATUS_UNSPECIFIED" +
+      "\020\000\022\031\n\025RECEIPT_STATUS_QUEUED\020\001\022\034\n\030RECEIPT" +
+      "_STATUS_EXECUTING\020\002\022\034\n\030RECEIPT_STATUS_CO" +
+      "MPLETED\020\003\022&\n\"RECEIPT_STATUS_PREEMPTED_BY" +
+      "_REFLEX\020\004\022\031\n\025RECEIPT_STATUS_FAILED\020\005\022\032\n\026" +
+      "RECEIPT_STATUS_ABORTED\020\006\022\032\n\026RECEIPT_STAT" +
+      "US_TIMEOUT\020\007\"\214\001\n\nMotorFacts\022\r\n\005stuck\030\001 \001" +
+      "(\010\022\020\n\010enclosed\030\002 \001(\010\022\033\n\023blocked_bearing_" +
+      "deg\030\003 \001(\002\022\023\n\013stuck_ticks\030\004 \001(\005\022\020\n\010progre" +
+      "ss\030\005 \001(\001\022\031\n\021blocked_by_entity\030\006 \001(\010\"\352\001\n\r" +
+      "HorizonSector\022\024\n\014sector_index\030\001 \001(\005\022\023\n\013b" +
+      "earing_deg\030\002 \001(\002\022\024\n\014hit_distance\030\003 \001(\002\022\024" +
+      "\n\014feature_type\030\004 \001(\t\022\024\n\014hit_block_id\030\005 \001" +
+      "(\t\022\r\n\005hit_x\030\006 \001(\001\022\r\n\005hit_y\030\007 \001(\001\022\r\n\005hit_" +
+      "z\030\010 \001(\001\022\027\n\017elevation_delta\030\t \001(\002\022\020\n\010occl" +
+      "uded\030\n \001(\010\022\024\n\014open_horizon\030\013 \001(\010\"\263\001\n\023Hor" +
+      "izonSurveyReport\022\020\n\010origin_x\030\001 \001(\001\022\020\n\010or" +
+      "igin_y\030\002 \001(\001\022\020\n\010origin_z\030\003 \001(\001\022\026\n\016comple" +
+      "ted_tick\030\004 \001(\003\022\021\n\tmax_range\030\005 \001(\002\022+\n\007sec" +
+      "tors\030\006 \003(\0132\032.civquest.v1.HorizonSector\022\016" +
+      "\n\006frozen\030\007 \001(\010\"\236\001\n\013IntentBatch\022\020\n\010agent_" +
+      "id\030\001 \001(\t\022\020\n\010batch_id\030\002 \001(\003\022\027\n\017flush_peri" +
+      "phery\030\003 \001(\010\022)\n\007intents\030\004 \003(\0132\030.civquest." +
+      "v1.AgentIntent\022\025\n\rtimeout_ticks\030\005 \001(\003\022\020\n" +
+      "\010frame_id\030\006 \001(\004\"\202\006\n\013AgentIntent\022\020\n\010agent" +
+      "_id\030\001 \001(\t\022\023\n\013sequence_id\030\002 \001(\003\022/\n\010naviga" +
+      "te\030\003 \001(\0132\033.civquest.v1.NavigateIntentH\000\022" +
+      "+\n\006attack\030\004 \001(\0132\031.civquest.v1.AttackInte" +
+      "ntH\000\022:\n\016interact_block\030\005 \001(\0132 .civquest." +
+      "v1.InteractBlockIntentH\000\022.\n\010use_item\030\006 \001" +
+      "(\0132\032.civquest.v1.UseItemIntentH\000\0222\n\ncraf" +
+      "t_item\030\007 \001(\0132\034.civquest.v1.CraftItemInte" +
+      "ntH\000\022+\n\004chat\030\010 \001(\0132\033.civquest.v1.SendCha" +
+      "tIntentH\000\0229\n\016trade_response\030\t \001(\0132\037.civq" +
+      "uest.v1.RespondTradeIntentH\000\022-\n\007caravan\030" +
+      "\n \001(\0132\032.civquest.v1.CaravanIntentH\000\0224\n\013b" +
+      "uild_block\030\013 \001(\0132\035.civquest.v1.BuildBloc" +
+      "kIntentH\000\022;\n\013create_book\030\014 \001(\0132$.civques" +
+      "t.v1.CreateWrittenBookIntentH\000\022:\n\016place_" +
+      "signpost\030\r \001(\0132 .civquest.v1.PlaceSignpo" +
+      "stIntentH\000\022B\n\022transfer_container\030\016 \001(\0132$" +
+      ".civquest.v1.TransferContainerIntentH\000\022:" +
+      "\n\016survey_horizon\030\017 \001(\0132 .civquest.v1.Sur" +
+      "veyHorizonIntentH\000B\010\n\006action\"\330\001\n\016Navigat" +
+      "eIntent\022!\n\006target\030\001 \001(\0132\021.civquest.v1.Ve" +
+      "c3\022\030\n\020speed_multiplier\030\002 \001(\002\022\016\n\006sprint\030\003" +
+      " \001(\010\022\032\n\022allow_break_blocks\030\004 \001(\010\022\037\n\027allo" +
+      "w_place_scaffolding\030\005 \001(\010\022\031\n\021arrival_tol" +
+      "erance\030\006 \001(\005\022\021\n\tinto_cell\030\007 \001(\010\022\016\n\006to_ai" +
+      "r\030\010 \001(\010\"t\n\014AttackIntent\022\030\n\020target_entity" +
+      "_id\030\001 \001(\005\022\024\n\014raise_shield\030\002 \001(\010\022\032\n\022keep_" +
+      "distance_kite\030\003 \001(\010\022\030\n\020flee_immediately\030" +
+      "\004 \001(\010\"\362\002\n\023InteractBlockIntent\022\'\n\003pos\030\001 \001" +
+      "(\0132\032.civquest.v1.BlockPosProto\022J\n\020intera" +
+      "ction_type\030\002 \001(\01620.civquest.v1.InteractB" +
+      "lockIntent.InteractionType\022\030\n\020block_or_i" +
+      "tem_id\030\003 \001(\t\"\313\001\n\017InteractionType\022 \n\034INTE" +
+      "RACTION_TYPE_UNSPECIFIED\020\000\022\021\n\rHARVEST_BR" +
+      "EAK\020\001\022\017\n\013PLACE_BLOCK\020\002\022\020\n\014SLEEP_IN_BED\020\003" +
+      "\022\013\n\007WAKE_UP\020\004\022\023\n\017USE_WORKSTATION\020\005\022\r\n\tRI" +
+      "NG_BELL\020\006\022\033\n\027SHEAR_OR_BOTTLE_BEEHIVE\020\007\022\022" +
+      "\n\016PAVE_ROAD_PATH\020\010\"\256\002\n\rUseItemIntent\022\026\n\016" +
+      "inventory_slot\030\001 \001(\005\022\035\n\025is_eating_or_dri" +
+      "nking\030\002 \001(\010\022\036\n\026equip_armor_or_offhand\030\003 " +
+      "\001(\010\022-\n\004mode\030\004 \001(\0162\037.civquest.v1.UseItemI" +
+      "ntent.Mode\022\030\n\020target_entity_id\030\005 \001(\005\022!\n\006" +
+      "aim_at\030\006 \001(\0132\021.civquest.v1.Vec3\"Z\n\004Mode\022" +
+      "\024\n\020MODE_UNSPECIFIED\020\000\022\020\n\014SHEAR_ENTITY\020\001\022" +
+      "\024\n\020CAST_FISHING_ROD\020\002\022\024\n\020REEL_FISHING_RO" +
+      "D\020\003\"n\n\017CraftItemIntent\022\021\n\trecipe_id\030\001 \001(" +
+      "\t\0223\n\017workstation_pos\030\002 \001(\0132\032.civquest.v1" +
+      ".BlockPosProto\022\023\n\013batch_count\030\003 \001(\005\"S\n\016S" +
+      "endChatIntent\022\017\n\007message\030\001 \001(\t\0220\n\016target" +
+      "_channel\030\002 \001(\0162\030.civquest.v1.ChatChannel" +
+      "\"\321\001\n\022RespondTradeIntent\022\030\n\020player_entity" +
+      "_id\030\001 \001(\005\022\023\n\013accept_deal\030\002 \001(\010\0228\n\023agent_" +
+      "counter_offer\030\003 \003(\0132\033.civquest.v1.ItemSt" +
+      "ackProto\0229\n\024demanded_from_player\030\004 \003(\0132\033" +
+      ".civquest.v1.ItemStackProto\022\027\n\017spoken_re" +
+      "sponse\030\005 \001(\t\"\333\002\n\rCaravanIntent\0228\n\006action" +
+      "\030\001 \001(\0162(.civquest.v1.CaravanIntent.Carav" +
+      "anAction\022\027\n\017beast_entity_id\030\002 \001(\005\022-\n\tfen" +
+      "ce_pos\030\003 \001(\0132\032.civquest.v1.BlockPosProto" +
+      "\0220\n\013cargo_items\030\004 \003(\0132\033.civquest.v1.Item" +
+      "StackProto\"\225\001\n\rCaravanAction\022\036\n\032CARAVAN_" +
+      "ACTION_UNSPECIFIED\020\000\022\017\n\013LEASH_BEAST\020\001\022\021\n" +
+      "\rUNLEASH_BEAST\020\002\022\022\n\016HITCH_TO_FENCE\020\003\022\024\n\020" +
+      "LOAD_BEAST_CHEST\020\004\022\026\n\022UNLOAD_BEAST_CHEST" +
+      "\020\005\"\177\n\020BuildBlockIntent\0220\n\014target_voxel\030\001" +
+      " \001(\0132\032.civquest.v1.BlockPosProto\022\032\n\022bloc" +
+      "k_state_string\030\002 \001(\t\022\035\n\025is_temporary_sca" +
+      "ffold\030\003 \001(\010\"\234\001\n\027CreateWrittenBookIntent\022" +
+      "\r\n\005title\030\001 \001(\t\022\016\n\006author\030\002 \001(\t\022\r\n\005pages\030" +
+      "\003 \003(\t\022;\n\027target_lectern_or_shelf\030\004 \001(\0132\032" +
+      ".civquest.v1.BlockPosProto\022\026\n\016bookshelf_" +
+      "slot\030\005 \001(\005\"\223\001\n\023PlaceSignpostIntent\022\'\n\003po" +
+      "s\030\001 \001(\0132\032.civquest.v1.BlockPosProto\022\027\n\017i" +
+      "s_hanging_sign\030\002 \001(\010\022\r\n\005line1\030\003 \001(\t\022\r\n\005l" +
+      "ine2\030\004 \001(\t\022\r\n\005line3\030\005 \001(\t\022\r\n\005line4\030\006 \001(\t" +
+      "\"\230\001\n\027TransferContainerIntent\0221\n\rcontaine" +
+      "r_pos\030\001 \001(\0132\032.civquest.v1.BlockPosProto\022" +
+      "\036\n\026deposit_into_container\030\002 \001(\010\022*\n\005items" +
+      "\030\003 \003(\0132\033.civquest.v1.ItemStackProto\"W\n\023S" +
+      "urveyHorizonIntent\022\023\n\013num_sectors\030\001 \001(\005\022" +
+      "\021\n\tmax_range\030\002 \001(\002\022\030\n\020ticks_per_sector\030\003" +
+      " \001(\005*\\\n\007Weather\022\027\n\023WEATHER_UNSPECIFIED\020\000" +
+      "\022\021\n\rWEATHER_CLEAR\020\001\022\020\n\014WEATHER_RAIN\020\002\022\023\n" +
+      "\017WEATHER_THUNDER\020\003*\305\001\n\017NavigationState\022 " +
+      "\n\034NAVIGATION_STATE_UNSPECIFIED\020\000\022\031\n\025NAVI" +
+      "GATION_STATE_IDLE\020\001\022\034\n\030NAVIGATION_STATE_" +
+      "PATHING\020\002\022\032\n\026NAVIGATION_STATE_STUCK\020\003\022\034\n" +
+      "\030NAVIGATION_STATE_ARRIVED\020\004\022\035\n\031NAVIGATIO" +
+      "N_STATE_BUILDING\020\005*\211\002\n\020DamageSourceType\022" +
+      "\"\n\036DAMAGE_SOURCE_TYPE_UNSPECIFIED\020\000\022\032\n\026D" +
+      "AMAGE_SOURCE_TYPE_MOB\020\001\022\035\n\031DAMAGE_SOURCE" +
+      "_TYPE_PLAYER\020\002\022\034\n\030DAMAGE_SOURCE_TYPE_ARR" +
+      "OW\020\003\022\033\n\027DAMAGE_SOURCE_TYPE_FALL\020\004\022 \n\034DAM" +
+      "AGE_SOURCE_TYPE_EXPLOSION\020\005\022\033\n\027DAMAGE_SO" +
+      "URCE_TYPE_LAVA\020\006\022\034\n\030DAMAGE_SOURCE_TYPE_D" +
+      "ROWN\020\007*d\n\013ChatChannel\022\034\n\030CHAT_CHANNEL_UN" +
+      "SPECIFIED\020\000\022\026\n\022CHAT_CHANNEL_LOCAL\020\001\022\037\n\033C" +
+      "HAT_CHANNEL_CLAN_BROADCAST\020\0022\354\002\n\025CivQues" +
+      "tBridgeService\022I\n\014ConnectAgent\022\030.civques" +
+      "t.v1.IntentBatch\032\033.civquest.v1.Telemetry" +
+      "Frame(\0010\001\022S\n\020SpawnAgentEntity\022\036.civquest" +
+      ".v1.SpawnAgentRequest\032\037.civquest.v1.Spaw" +
+      "nAgentResponse\022Y\n\022DespawnAgentEntity\022 .c" +
+      "ivquest.v1.DespawnAgentRequest\032!.civques" +
+      "t.v1.DespawnAgentResponse\022X\n\021ExportRecip" +
+      "eGraph\022 .civquest.v1.ExportRecipeRequest" +
+      "\032!.civquest.v1.ExportRecipeResponseBf\n\030c" +
+      "om.civquest.mod.grpc.v1P\001ZHgithub.com/bt" +
+      "posey/civquest/orchestrator-go/internal/" +
+      "proto/v1;civquestv1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -584,183 +595,189 @@ public final class Civquest {
     internal_static_civquest_v1_TelemetryFrame_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_TelemetryFrame_descriptor,
-        new java.lang.String[] { "WorldTick", "TimeOfDay", "Weather", "BiomeId", "Status", "VisibleEntities", "InterestingBlocks", "IncomingChats", "LastDamageTaken", "PendingTrade", "FarmlandSurvey", "CurrentLandmark", "DeathEvent", "LastProcessedSequenceId", "ReflexNotices", "Receipt", "HorizonSurvey", });
-    internal_static_civquest_v1_AgentStatus_descriptor =
+        new java.lang.String[] { "WorldTick", "TimeOfDay", "Weather", "BiomeId", "Status", "VisibleEntities", "InterestingBlocks", "IncomingChats", "LastDamageTaken", "PendingTrade", "FarmlandSurvey", "CurrentLandmark", "DeathEvent", "LastProcessedSequenceId", "ReflexNotices", "Receipt", "HorizonSurvey", "GroundSurvey", });
+    internal_static_civquest_v1_GroundSurvey_descriptor =
       getDescriptor().getMessageTypes().get(13);
+    internal_static_civquest_v1_GroundSurvey_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_civquest_v1_GroundSurvey_descriptor,
+        new java.lang.String[] { "Origin", "Size", "Height", "Terrain", "Occupied", "Kept", "Water", "Lava", "Soil", });
+    internal_static_civquest_v1_AgentStatus_descriptor =
+      getDescriptor().getMessageTypes().get(14);
     internal_static_civquest_v1_AgentStatus_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_AgentStatus_descriptor,
         new java.lang.String[] { "AgentId", "EntityId", "Position", "Yaw", "Pitch", "Health", "MaxHealth", "FoodLevel", "Saturation", "IsSleeping", "IsInWater", "IsOnFire", "NavigationState", "Inventory", "LeashedEntityIds", "Stamina", "NavigationEnclosed", "Submerged", "AirSupply", "MaxAirSupply", "Fishing", "FeetBlock", "HeadBlock", "GroundBlock", "FrozenTicks", "Equipment", "AirBlocker", });
     internal_static_civquest_v1_FishingState_descriptor =
-      getDescriptor().getMessageTypes().get(14);
+      getDescriptor().getMessageTypes().get(15);
     internal_static_civquest_v1_FishingState_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_FishingState_descriptor,
         new java.lang.String[] { "Cast", "InWater", "Bite", "BobberPos", });
     internal_static_civquest_v1_VisibleEntity_descriptor =
-      getDescriptor().getMessageTypes().get(15);
+      getDescriptor().getMessageTypes().get(16);
     internal_static_civquest_v1_VisibleEntity_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_VisibleEntity_descriptor,
         new java.lang.String[] { "EntityId", "Uuid", "EntityType", "DisplayName", "Position", "Distance", "Health", "IsHostile", "IsTamed", "HeldItemId", "FuseTicks", "IsBaby", "IsSheared", });
     internal_static_civquest_v1_VisibleBlock_descriptor =
-      getDescriptor().getMessageTypes().get(16);
+      getDescriptor().getMessageTypes().get(17);
     internal_static_civquest_v1_VisibleBlock_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_VisibleBlock_descriptor,
         new java.lang.String[] { "Pos", "BlockId", "BlockStateString", "BreakRefused", });
     internal_static_civquest_v1_ChatEvent_descriptor =
-      getDescriptor().getMessageTypes().get(17);
+      getDescriptor().getMessageTypes().get(18);
     internal_static_civquest_v1_ChatEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_ChatEvent_descriptor,
         new java.lang.String[] { "SenderUuid", "SenderName", "Message", "Distance", "SenderIsAgent", });
     internal_static_civquest_v1_DamageEvent_descriptor =
-      getDescriptor().getMessageTypes().get(18);
+      getDescriptor().getMessageTypes().get(19);
     internal_static_civquest_v1_DamageEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_DamageEvent_descriptor,
         new java.lang.String[] { "SourceType", "AttackerEntityId", "AttackerUuid", "AttackerName", "DamageAmount", "DamageType", });
     internal_static_civquest_v1_TradeRequest_descriptor =
-      getDescriptor().getMessageTypes().get(19);
+      getDescriptor().getMessageTypes().get(20);
     internal_static_civquest_v1_TradeRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_TradeRequest_descriptor,
         new java.lang.String[] { "PlayerEntityId", "PlayerUuid", "PlayerName", "PlayerOfferedItems", "SpokenProposal", });
     internal_static_civquest_v1_FarmlandSurveyEvent_descriptor =
-      getDescriptor().getMessageTypes().get(20);
+      getDescriptor().getMessageTypes().get(21);
     internal_static_civquest_v1_FarmlandSurveyEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_FarmlandSurveyEvent_descriptor,
         new java.lang.String[] { "Bounds", "PrimaryCropId", "MatureCropCount", "TotalFarmlandBlocks", "InferredOwnerUuid", });
     internal_static_civquest_v1_LandmarkContext_descriptor =
-      getDescriptor().getMessageTypes().get(21);
+      getDescriptor().getMessageTypes().get(22);
     internal_static_civquest_v1_LandmarkContext_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_LandmarkContext_descriptor,
         new java.lang.String[] { "LandmarkId", "DisplayName", "Category", });
     internal_static_civquest_v1_DeathEvent_descriptor =
-      getDescriptor().getMessageTypes().get(22);
+      getDescriptor().getMessageTypes().get(23);
     internal_static_civquest_v1_DeathEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_DeathEvent_descriptor,
         new java.lang.String[] { "AgentId", "WorldTick", "DeathLocation", "DamageSource", "KillerEntityId", "KillerUuid", "KillerDisplayName", "DroppedLoot", });
     internal_static_civquest_v1_ReflexNotice_descriptor =
-      getDescriptor().getMessageTypes().get(23);
+      getDescriptor().getMessageTypes().get(24);
     internal_static_civquest_v1_ReflexNotice_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_ReflexNotice_descriptor,
         new java.lang.String[] { "ReflexType", "Tick", "Details", "PreemptedFrameId", "Popped", });
     internal_static_civquest_v1_IntentReceipt_descriptor =
-      getDescriptor().getMessageTypes().get(24);
+      getDescriptor().getMessageTypes().get(25);
     internal_static_civquest_v1_IntentReceipt_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_IntentReceipt_descriptor,
         new java.lang.String[] { "BatchId", "ActiveIndex", "Status", "FailureReason", "MotorStackDepth", "FrameId", "Facts", });
     internal_static_civquest_v1_MotorFacts_descriptor =
-      getDescriptor().getMessageTypes().get(25);
+      getDescriptor().getMessageTypes().get(26);
     internal_static_civquest_v1_MotorFacts_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_MotorFacts_descriptor,
         new java.lang.String[] { "Stuck", "Enclosed", "BlockedBearingDeg", "StuckTicks", "Progress", "BlockedByEntity", });
     internal_static_civquest_v1_HorizonSector_descriptor =
-      getDescriptor().getMessageTypes().get(26);
+      getDescriptor().getMessageTypes().get(27);
     internal_static_civquest_v1_HorizonSector_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_HorizonSector_descriptor,
         new java.lang.String[] { "SectorIndex", "BearingDeg", "HitDistance", "FeatureType", "HitBlockId", "HitX", "HitY", "HitZ", "ElevationDelta", "Occluded", "OpenHorizon", });
     internal_static_civquest_v1_HorizonSurveyReport_descriptor =
-      getDescriptor().getMessageTypes().get(27);
+      getDescriptor().getMessageTypes().get(28);
     internal_static_civquest_v1_HorizonSurveyReport_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_HorizonSurveyReport_descriptor,
         new java.lang.String[] { "OriginX", "OriginY", "OriginZ", "CompletedTick", "MaxRange", "Sectors", "Frozen", });
     internal_static_civquest_v1_IntentBatch_descriptor =
-      getDescriptor().getMessageTypes().get(28);
+      getDescriptor().getMessageTypes().get(29);
     internal_static_civquest_v1_IntentBatch_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_IntentBatch_descriptor,
         new java.lang.String[] { "AgentId", "BatchId", "FlushPeriphery", "Intents", "TimeoutTicks", "FrameId", });
     internal_static_civquest_v1_AgentIntent_descriptor =
-      getDescriptor().getMessageTypes().get(29);
+      getDescriptor().getMessageTypes().get(30);
     internal_static_civquest_v1_AgentIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_AgentIntent_descriptor,
         new java.lang.String[] { "AgentId", "SequenceId", "Navigate", "Attack", "InteractBlock", "UseItem", "CraftItem", "Chat", "TradeResponse", "Caravan", "BuildBlock", "CreateBook", "PlaceSignpost", "TransferContainer", "SurveyHorizon", "Action", });
     internal_static_civquest_v1_NavigateIntent_descriptor =
-      getDescriptor().getMessageTypes().get(30);
+      getDescriptor().getMessageTypes().get(31);
     internal_static_civquest_v1_NavigateIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_NavigateIntent_descriptor,
         new java.lang.String[] { "Target", "SpeedMultiplier", "Sprint", "AllowBreakBlocks", "AllowPlaceScaffolding", "ArrivalTolerance", "IntoCell", "ToAir", });
     internal_static_civquest_v1_AttackIntent_descriptor =
-      getDescriptor().getMessageTypes().get(31);
+      getDescriptor().getMessageTypes().get(32);
     internal_static_civquest_v1_AttackIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_AttackIntent_descriptor,
         new java.lang.String[] { "TargetEntityId", "RaiseShield", "KeepDistanceKite", "FleeImmediately", });
     internal_static_civquest_v1_InteractBlockIntent_descriptor =
-      getDescriptor().getMessageTypes().get(32);
+      getDescriptor().getMessageTypes().get(33);
     internal_static_civquest_v1_InteractBlockIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_InteractBlockIntent_descriptor,
         new java.lang.String[] { "Pos", "InteractionType", "BlockOrItemId", });
     internal_static_civquest_v1_UseItemIntent_descriptor =
-      getDescriptor().getMessageTypes().get(33);
+      getDescriptor().getMessageTypes().get(34);
     internal_static_civquest_v1_UseItemIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_UseItemIntent_descriptor,
         new java.lang.String[] { "InventorySlot", "IsEatingOrDrinking", "EquipArmorOrOffhand", "Mode", "TargetEntityId", "AimAt", });
     internal_static_civquest_v1_CraftItemIntent_descriptor =
-      getDescriptor().getMessageTypes().get(34);
+      getDescriptor().getMessageTypes().get(35);
     internal_static_civquest_v1_CraftItemIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_CraftItemIntent_descriptor,
         new java.lang.String[] { "RecipeId", "WorkstationPos", "BatchCount", });
     internal_static_civquest_v1_SendChatIntent_descriptor =
-      getDescriptor().getMessageTypes().get(35);
+      getDescriptor().getMessageTypes().get(36);
     internal_static_civquest_v1_SendChatIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_SendChatIntent_descriptor,
         new java.lang.String[] { "Message", "TargetChannel", });
     internal_static_civquest_v1_RespondTradeIntent_descriptor =
-      getDescriptor().getMessageTypes().get(36);
+      getDescriptor().getMessageTypes().get(37);
     internal_static_civquest_v1_RespondTradeIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_RespondTradeIntent_descriptor,
         new java.lang.String[] { "PlayerEntityId", "AcceptDeal", "AgentCounterOffer", "DemandedFromPlayer", "SpokenResponse", });
     internal_static_civquest_v1_CaravanIntent_descriptor =
-      getDescriptor().getMessageTypes().get(37);
+      getDescriptor().getMessageTypes().get(38);
     internal_static_civquest_v1_CaravanIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_CaravanIntent_descriptor,
         new java.lang.String[] { "Action", "BeastEntityId", "FencePos", "CargoItems", });
     internal_static_civquest_v1_BuildBlockIntent_descriptor =
-      getDescriptor().getMessageTypes().get(38);
+      getDescriptor().getMessageTypes().get(39);
     internal_static_civquest_v1_BuildBlockIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_BuildBlockIntent_descriptor,
         new java.lang.String[] { "TargetVoxel", "BlockStateString", "IsTemporaryScaffold", });
     internal_static_civquest_v1_CreateWrittenBookIntent_descriptor =
-      getDescriptor().getMessageTypes().get(39);
+      getDescriptor().getMessageTypes().get(40);
     internal_static_civquest_v1_CreateWrittenBookIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_CreateWrittenBookIntent_descriptor,
         new java.lang.String[] { "Title", "Author", "Pages", "TargetLecternOrShelf", "BookshelfSlot", });
     internal_static_civquest_v1_PlaceSignpostIntent_descriptor =
-      getDescriptor().getMessageTypes().get(40);
+      getDescriptor().getMessageTypes().get(41);
     internal_static_civquest_v1_PlaceSignpostIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_PlaceSignpostIntent_descriptor,
         new java.lang.String[] { "Pos", "IsHangingSign", "Line1", "Line2", "Line3", "Line4", });
     internal_static_civquest_v1_TransferContainerIntent_descriptor =
-      getDescriptor().getMessageTypes().get(41);
+      getDescriptor().getMessageTypes().get(42);
     internal_static_civquest_v1_TransferContainerIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_TransferContainerIntent_descriptor,
         new java.lang.String[] { "ContainerPos", "DepositIntoContainer", "Items", });
     internal_static_civquest_v1_SurveyHorizonIntent_descriptor =
-      getDescriptor().getMessageTypes().get(42);
+      getDescriptor().getMessageTypes().get(43);
     internal_static_civquest_v1_SurveyHorizonIntent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_civquest_v1_SurveyHorizonIntent_descriptor,

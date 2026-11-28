@@ -1,11 +1,20 @@
 Feature: Building structures
 
-  @planned
+  @partial
   Scenario: A level foundation comes first
     Given uneven ground where a structure will stand
-    Then depressions are filled upward with dirt and cobblestone until the base is flat
+    Then what stands above the floor is cleared away
+    And depressions are filled upward with dirt and cobblestone until the base is flat
+    And the doorway can be walked up to
     And only then is the structure built
     And no structure hangs in mid-air
+    # cq-vce. Built for cabins; temporary shelters and other structures are not levelled.
+
+  @built
+  Scenario: Unsuitable ground is passed over
+    Given ground too steep or deep to level, holding something built, or with nothing to fill it
+    Then no floor is laid there
+    And the builder chooses other ground
     # cq-vce
 
   @built

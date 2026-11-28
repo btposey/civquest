@@ -313,4 +313,31 @@ public interface TelemetryFrameOrBuilder extends
    * <code>.civquest.v1.HorizonSurveyReport horizon_survey = 17;</code>
    */
   com.civquest.mod.grpc.v1.HorizonSurveyReportOrBuilder getHorizonSurveyOrBuilder();
+
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   * @return Whether the groundSurvey field is set.
+   */
+  boolean hasGroundSurvey();
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   * @return The groundSurvey.
+   */
+  com.civquest.mod.grpc.v1.GroundSurvey getGroundSurvey();
+  /**
+   * <pre>
+   * the ground round and under the agent (cq-vce)
+   * </pre>
+   *
+   * <code>.civquest.v1.GroundSurvey ground_survey = 18;</code>
+   */
+  com.civquest.mod.grpc.v1.GroundSurveyOrBuilder getGroundSurveyOrBuilder();
 }
