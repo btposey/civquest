@@ -339,6 +339,10 @@ func TestTwoTierHFSM_ZeroDesyncInvariant(t *testing.T) {
 		Frame:   frame,
 	}
 
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "shelter",
+		"stuck on purpose: static frames, nothing asked is ever confirmed")
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "exploration",
+		"stuck on purpose: static frames, nothing asked is ever confirmed")
 	rng := rand.New(rand.NewSource(20261116))
 
 	for tick := int64(0); tick < 10000; tick++ {
@@ -457,6 +461,8 @@ func TestTwoTierHFSM_Sub5msExecutionBudget(t *testing.T) {
 		},
 	}
 
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "shelter",
+		"stuck on purpose: static frames, nothing asked is ever confirmed")
 	const iterations = 1000
 	var totalDuration time.Duration
 	var maxDuration time.Duration

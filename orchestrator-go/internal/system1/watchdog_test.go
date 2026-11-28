@@ -264,7 +264,6 @@ func TestWatchdog_ProgressIsNotAStandstill(t *testing.T) {
 		},
 		"a line cast": func(r *watchRig) { r.line = true; r.run(4*standstillTicks, nil) },
 		"asleep":      func(r *watchRig) { r.sleeping = true; r.run(4*standstillTicks, nil) },
-		"night":       func(r *watchRig) { r.tod = 14000; r.run(4*standstillTicks, nil) },
 		"idle pause": func(r *watchRig) {
 			r.state.enterIdle()
 			r.run(4*standstillTicks, nil)
@@ -281,6 +280,33 @@ func TestWatchdog_ProgressIsNotAStandstill(t *testing.T) {
 			tc(r)
 			if len(*r.got) != 0 {
 				t.Errorf("reported %v", *r.got)
+			}
+		})
+	}
+}
+
+// The hour excuses nothing (cq-6s1; play test 2026-11-28: three loops of six minutes and more
+// at dusk and in the night went unreported): refused or failed actions repeated on the spot are
+// a standstill at any time of day, and so is silence.
+func TestWatchdog_DuskAndNightExcuseNothing(t *testing.T) {
+	for name, tod := range map[string]int64{"dusk": 11500, "night": 14000, "before dawn": 23200} {
+		t.Run(name+"/failing", func(t *testing.T) {
+			r := newWatchRig(t)
+			r.tod = tod
+			r.expectStandstill(t)
+			r.run(standstillTicks+100, r.everyFrames(5, func(int) *civquestv1.AgentIntent { return breakIntent(1) },
+				civquestv1.IntentReceipt_RECEIPT_STATUS_FAILED))
+			if len(*r.got) != 1 {
+				t.Errorf("reports %v, want one", *r.got)
+			}
+		})
+		t.Run(name+"/silent", func(t *testing.T) {
+			r := newWatchRig(t)
+			r.tod = tod
+			r.expectStandstill(t)
+			r.run(standstillTicks+100, nil)
+			if len(*r.got) != 1 {
+				t.Errorf("reports %v, want one", *r.got)
 			}
 		})
 	}

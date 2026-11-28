@@ -5,6 +5,8 @@ import (
 
 	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 	"github.com/btposey/civquest/orchestrator-go/internal/xdg"
 )
 
@@ -18,6 +20,8 @@ func countEvents(fsm *AgentFSM) map[string]int {
 // the way of the next block, a walk already given up, and did nothing else.
 func TestPlaytest9_StepOutOfTheWayGivenUpIsNotAskedFor(t *testing.T) {
 	fsm := NewAgentFSMWithRegistry(StageBootstrap, nil, NewDefaultEngineRegistry())
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "shelter",
+		"stuck on purpose: the agent never moves, whatever it asks for")
 	st := NewAgentState()
 	cfg := xdg.DefaultAgentIdentityConfig("dave")
 	events := countEvents(fsm)

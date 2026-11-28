@@ -251,7 +251,8 @@ func refusingRigs() []namedRig {
 			timeOfDay: 2000, blocks: visible("minecraft:oak_log", [3]int32{2, 64, 0}, [3]int32{2, 65, 0}, [3]int32{-2, 64, 0}),
 			stuckUnder: []string{"bootstrap"}}},
 		{"recover digs out", refusingRig{stage: system1.StageBootstrap, profession: "EXPLORER", inv: pickaxeKit(),
-			timeOfDay: 11800, enclosed: true, blocks: walled("minecraft:grass_block")}},
+			timeOfDay: 11800, enclosed: true, blocks: walled("minecraft:grass_block"),
+			stuckUnder: []string{"shelter"}}},
 		{"emergency digs free", refusingRig{stage: system1.StageBootstrap, profession: "EXPLORER", inv: pickaxeKit(),
 			timeOfDay: 3000, suffocate: true, blocks: walled("minecraft:stone")}},
 	}

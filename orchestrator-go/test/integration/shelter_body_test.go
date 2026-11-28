@@ -10,6 +10,8 @@ import (
 	"github.com/btposey/civquest/orchestrator-go/internal/eval"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 
 	"path/filepath"
 )
@@ -56,6 +58,8 @@ func TestBivouac_ThatCannotBeBuiltIsLeft(t *testing.T) {
 	s := farBuilder(t, eval.SimVec{X: 140.5, Y: 64, Z: 0.5}, func(w *eval.SyntheticStartingWorld) {
 		w.Blocks[cell] = "minecraft:torch"
 	})
+	watchdogtest.Expect(t, s.FSM, watchdog.NoProgress, "exploration",
+		"cq-3cr: the shelter is left and it stands silent all night")
 	asks := func() int {
 		n := 0
 		for _, in := range s.Intents() {

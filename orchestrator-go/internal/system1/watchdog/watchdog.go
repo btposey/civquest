@@ -14,8 +14,8 @@ type Condition string
 const (
 	// Refused: an activity that for long only asks for walks that are withheld.
 	Refused Condition = "refused"
-	// NoProgress: daylight passes with the agent neither moving nor doing anything the game
-	// confirms.
+	// NoProgress: time passes, by day or night, with the agent neither moving nor doing
+	// anything the game confirms, and no wait that is meant.
 	NoProgress Condition = "no_progress"
 	// Thrash: work pushed over other work falls straight through, or keeps ending almost as
 	// soon as it begins.

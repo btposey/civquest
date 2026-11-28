@@ -9,6 +9,7 @@ package system1
 import (
 	"fmt"
 	"log"
+	"os"
 
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1/htpda"
@@ -20,7 +21,7 @@ const (
 	// meanwhile, is reported; refusals further apart than refusalGap are separate runs.
 	refusalPatience = int64(400)
 	refusalGap      = int64(200)
-	// standstillTicks of daylight with no movement and nothing confirmed is a standstill.
+	// standstillTicks with no movement and nothing confirmed, at any hour, is a standstill.
 	standstillTicks = int64(900)
 	standstillMove  = 1.5
 	// An interruption over within thrashLife ticks was no use; thrashLimit of them inside
@@ -235,9 +236,10 @@ func (w *fsmWorld) interruptionOver(kind htpda.Kind, halted bool) {
 	w.fsm.report(w, finding{condition: watchdog.Thrash, activity: kind, doing: kind, since: in.since, why: why})
 }
 
-// watchStandstill reports an agent that has got nowhere through a stretch of daylight. Night
-// camp, sleep, fishing, the idle pause, emergencies and a rest the top frame declares
-// (rest.go) are waits that are meant.
+// watchStandstill reports an agent that has got nowhere for too long, by day or night. Sleep,
+// fishing, the idle pause, emergencies and a rest the top frame declares (rest.go) are the
+// waits that are meant. The hour of day excuses nothing (cq-6s1): whoever means to wait the
+// night out says so.
 func (fsm *AgentFSM) watchStandstill(w *fsmWorld) {
 	pos := w.pos()
 	if pos == nil || w.ctx == nil || w.ctx.Frame == nil || w.ctx.Frame.Status == nil || fsm.kernel == nil {
@@ -249,10 +251,9 @@ func (fsm *AgentFSM) watchStandstill(w *fsmWorld) {
 		return
 	}
 	p := &fsm.watch.progress
-	tod := w.ctx.Frame.TimeOfDay % 24000
 	resting, why := fsm.declaredRest()
 	fsm.noteRest(w, resting, why)
-	meant := tod >= 11500 || w.ctx.Frame.Status.IsSleeping || fishingLineCast(w.ctx.Frame) ||
+	meant := w.ctx.Frame.Status.IsSleeping || fishingLineCast(w.ctx.Frame) ||
 		w.ctx.State != nil && w.ctx.State.Strategy() == StrategyIdle || why != ""
 	if meant {
 		p.restart(pos, w.tick)
@@ -280,6 +281,10 @@ func (fsm *AgentFSM) watchStandstill(w *fsmWorld) {
 	if _, ok := fsm.watch.attempts[doing]; !ok {
 		doing = subject
 	}
+	if os.Getenv("WDDBG") != "" {
+		st := w.ctx.State
+		log.Printf("WDDBG %s %s tod=%d routine=%s stage=%v depth=%v pos=%v nav=%v water=%v shelter=%v cabin=%d bed=%v cd=%v food=%d inv=%s goals=%s", w.ctx.AgentID, subject, w.ctx.Frame.TimeOfDay, fsm.currentRoutine, fsm.currentStage, top, pos, w.ctx.Frame.Status.NavigationState, w.ctx.Frame.Status.IsInWater, st.GetShelterPos(), st.GetCabinBuilt(), st.GetAssignedBed(), w.ctx.IsShelterOnCooldown(), w.ctx.Frame.Status.FoodLevel, packOf(w.ctx.Frame.Status.Inventory), st.GetGoals().ImmediateGoal)
+	}
 	fsm.report(w, finding{condition: watchdog.NoProgress, activity: subject, doing: doing, since: p.since,
-		why: fmt.Sprintf("no movement and nothing confirmed for %d ticks of daylight, under %s", w.tick-p.since, top)})
+		why: fmt.Sprintf("no movement and nothing confirmed for %d ticks, under %s", w.tick-p.since, top)})
 }

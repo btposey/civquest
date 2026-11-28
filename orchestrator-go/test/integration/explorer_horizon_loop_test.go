@@ -19,6 +19,8 @@ import (
 	"github.com/btposey/civquest/orchestrator-go/internal/db"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 	"github.com/btposey/civquest/orchestrator-go/internal/system2"
 	"github.com/btposey/civquest/orchestrator-go/internal/xdg"
 	_ "modernc.org/sqlite"
@@ -1344,6 +1346,13 @@ func TestIntegration_SixNightExplorers_SurveyDisperseBlacklistAndRendezvous(t *t
 			sa.close()
 		}
 	}()
+
+	for _, sa := range agents {
+		if sa.id != "carl" && sa.id != "earl" {
+			watchdogtest.Expect(t, sa.runtime.AgentFSM(), watchdog.NoProgress, "bootstrap",
+				"cq-aa2: with an empty pack it barely moves from spawn until dawn")
+		}
+	}
 
 	const (
 		startTick = int64(4)

@@ -13,6 +13,8 @@ import (
 	"github.com/btposey/civquest/orchestrator-go/internal/eval"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 )
 
 // UNFIXED BEHAVIOUR: bert walked for nine minutes between a cabin and a remembered tree
@@ -96,6 +98,8 @@ func TestPlaytest7_03_CabinIsBuiltFromWhateverWoodIsHeld(t *testing.T) {
 		Profession: "EXPLORER", Stage: system1.StageBootstrap, World: w, TimeOfDay: 11800,
 		Start: eval.SimVec{X: 0.5, Y: 64, Z: 0.5}, Inventory: inv,
 	})
+	watchdogtest.Expect(t, s.FSM, watchdog.NoProgress, "exploration",
+		"cq-bhy: it stands outside its finished cabin all night")
 	s.Run(5 * simTicksPerMinute)
 
 	roof := 0

@@ -401,12 +401,14 @@ const shelterRestAfter = int64(100)
 const shelterRestReach = 4.0
 
 // shelterRest says why a Shelter frame with nothing to ask for is resting, or "". It is a rest
-// only in the SLEEP routine (the routine ending ends it), at the shelter site, standing on dry
+// only while sheltering for the night (dusk, night, thunder or the SLEEP routine; their ending
+// ends it), at the shelter site, standing on dry
 // ground with no walk under way, with nothing held to build with and no light waiting to go up.
 // Materials that do not get used, a light that will not stay and a site not reached are faults.
 func (lw *fsmWorld) shelterRest(l shelterLocal) string {
 	ctx := lw.ctx
-	if lw.fsm.currentRoutine != RoutineSleep || ctx == nil || ctx.Frame == nil || l.Pos == nil {
+	if ctx == nil || ctx.Frame == nil || l.Pos == nil ||
+		!ctx.IsDuskOrNight() && lw.fsm.currentRoutine != RoutineSleep {
 		return ""
 	}
 	s := ctx.Frame.Status
@@ -430,7 +432,7 @@ func (lw *fsmWorld) shelterRest(l shelterLocal) string {
 	if inv.hasLight && !lightNearby(ctx.Frame, pos) {
 		return ""
 	}
-	return "SLEEP routine at the shelter site with nothing left to build or light"
+	return "at the shelter site for the night with nothing left to build or light"
 }
 
 // Construction progress (blueprint quadrant block index) is a value-type Local owned by whoever

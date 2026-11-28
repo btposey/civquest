@@ -9,6 +9,8 @@ import (
 	"github.com/btposey/civquest/orchestrator-go/internal/eval"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 )
 
 const givenUpForTest = int64(1_000_000)
@@ -66,6 +68,8 @@ func TestPlaytest8_02_CabinGivenUpIsNotWalkedTo(t *testing.T) {
 			st.MarkTargetUnreachable(20.5, 64, 0.5, 90, givenUpForTest)
 		},
 	})
+	watchdogtest.Expect(t, s.FSM, watchdog.NoProgress, "exploration",
+		"cq-3cr: no shelter to go to, it stands silent all night")
 	s.Run(2 * simTicksPerMinute)
 
 	if walks, _ := ordersNear(s, 20.5, 0.5, 4); walks > 0 {

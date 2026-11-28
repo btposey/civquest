@@ -18,7 +18,10 @@ func TestShelterRest_DeclaredOnlyWhenNothingIsLeftToDo(t *testing.T) {
 		edit  func(*fsmWorld, *shelterLocal, *civquestv1.TelemetryFrame)
 	}{
 		{"at a lit site in the sleep routine", true, func(*fsmWorld, *shelterLocal, *civquestv1.TelemetryFrame) {}},
-		{"another routine", false, func(w *fsmWorld, _ *shelterLocal, _ *civquestv1.TelemetryFrame) {
+		{"dusk, before the sleep routine", true, func(w *fsmWorld, _ *shelterLocal, f *civquestv1.TelemetryFrame) {
+			w.fsm.currentRoutine, f.TimeOfDay = RoutineTavernSocial, 11600
+		}},
+		{"another routine by day", false, func(w *fsmWorld, _ *shelterLocal, _ *civquestv1.TelemetryFrame) {
 			w.fsm.currentRoutine = RoutinePrimaryDuty
 		}},
 		{"away from the site", false, func(_ *fsmWorld, l *shelterLocal, _ *civquestv1.TelemetryFrame) { l.Pos.X = 20 }},

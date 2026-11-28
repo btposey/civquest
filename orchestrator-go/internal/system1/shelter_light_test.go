@@ -4,12 +4,16 @@ import (
 	"testing"
 
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 	"github.com/btposey/civquest/orchestrator-go/internal/xdg"
 )
 
 // Live smoke: a torch that never appeared was placed on the same cell 212 times.
 func TestShelter_LightThatNeverAppearsIsTriedElsewhereThenLeft(t *testing.T) {
 	fsm := NewAgentFSMWithRegistry(StageBootstrap, nil, NewDefaultEngineRegistry())
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "shelter",
+		"stuck on purpose: nothing placed ever appears")
 	st := NewAgentState()
 	cfg := xdg.DefaultAgentIdentityConfig("lamplighter")
 	inv := []*civquestv1.ItemStackProto{{ItemId: "minecraft:wooden_axe", Count: 1}, {ItemId: "minecraft:torch", Count: 4},

@@ -89,7 +89,7 @@ The kernel already reports each popped frame as idle or not. The adapter turns a
 
 Decided in review (2026-11-27): "Frozen stays frozen. Doesn't mask the issue." The watchdog takes no action, in live play or in tests. An agent that freezes stays frozen until the cause is fixed.
 
-- It watches for three conditions: an activity repeatedly refused, no progress through daylight, and work that keeps starting and stopping (`cq-xr7.4`).
+- It watches for three conditions: an activity repeatedly refused, no progress at any hour (night waits only by sleep or a declared rest, `cq-6s1`), and work that keeps starting and stopping (`cq-xr7.4`).
 - Only an action the game confirms counts as progress. Counting each send hid a 36-minute block-breaking loop (`cq-6nz`).
 - A firing is a bug. It is logged at error level with the activity and what it was attempting, flagged in play test summaries, counted by `stack-metrics`, and fails simulation and replay tests.
 - Its actions are deleted: taking the activity off the stack (`stonewalls`), asking for a fresh look, and backing off thrashing work.

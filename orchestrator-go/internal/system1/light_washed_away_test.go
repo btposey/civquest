@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/watchdog/watchdogtest"
 	"github.com/btposey/civquest/orchestrator-go/internal/xdg"
 )
 
@@ -11,6 +13,8 @@ import (
 // the other refused it. Each sighting reset the count and the torch was placed 625 times.
 func TestShelter_LightThatWashesAwayIsStillGivenUp(t *testing.T) {
 	fsm := NewAgentFSMWithRegistry(StageSettlement, nil, NewDefaultEngineRegistry())
+	watchdogtest.Expect(t, fsm, watchdog.NoProgress, "shelter",
+		"stuck on purpose: the agent never moves and nothing placed stays")
 	st := NewAgentState()
 	cfg := xdg.DefaultAgentIdentityConfig("lamplighter")
 	inv := []*civquestv1.ItemStackProto{{ItemId: "minecraft:wooden_axe", Count: 1}, {ItemId: "minecraft:torch", Count: 4},
