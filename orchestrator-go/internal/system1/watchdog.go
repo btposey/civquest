@@ -9,7 +9,6 @@ package system1
 import (
 	"fmt"
 	"log"
-	"os"
 
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 	"github.com/btposey/civquest/orchestrator-go/internal/system1/htpda"
@@ -280,10 +279,6 @@ func (fsm *AgentFSM) watchStandstill(w *fsmWorld) {
 	doing := top
 	if _, ok := fsm.watch.attempts[doing]; !ok {
 		doing = subject
-	}
-	if os.Getenv("WDDBG") != "" {
-		st := w.ctx.State
-		log.Printf("WDDBG %s %s tod=%d routine=%s stage=%v depth=%v pos=%v nav=%v water=%v shelter=%v cabin=%d bed=%v cd=%v food=%d inv=%s goals=%s", w.ctx.AgentID, subject, w.ctx.Frame.TimeOfDay, fsm.currentRoutine, fsm.currentStage, top, pos, w.ctx.Frame.Status.NavigationState, w.ctx.Frame.Status.IsInWater, st.GetShelterPos(), st.GetCabinBuilt(), st.GetAssignedBed(), w.ctx.IsShelterOnCooldown(), w.ctx.Frame.Status.FoodLevel, packOf(w.ctx.Frame.Status.Inventory), st.GetGoals().ImmediateGoal)
 	}
 	fsm.report(w, finding{condition: watchdog.NoProgress, activity: subject, doing: doing, since: p.since,
 		why: fmt.Sprintf("no movement and nothing confirmed for %d ticks, under %s", w.tick-p.since, top)})

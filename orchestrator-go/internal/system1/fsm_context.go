@@ -28,8 +28,6 @@ type FSMContext struct {
 	CanEat         bool
 	LastEatingTick int64
 	PavingTracker  *RoadPavingTracker
-	StuckTicks     int64
-	TimeInState    int64
 	HasShield      bool
 	HasWeapon      bool
 	WeaponSlot     int32
@@ -348,25 +346,4 @@ func (c *FSMContext) IsSleeping() bool {
 		return false
 	}
 	return c.Frame.Status.IsSleeping
-}
-
-// IsStuckInState returns true if time in state or stuck ticks exceeds threshold.
-func (c *FSMContext) IsStuckInState(maxTicks int64) bool {
-	if c == nil {
-		return false
-	}
-	// If active shelter construction, timber harvesting, or crafting is progressing, the agent is not stuck
-	if c.State != nil && c.Frame != nil {
-		wt := c.Frame.WorldTick
-		if lastPlace := c.State.GetLastShelterPlaceTick(); lastPlace > 0 && wt >= lastPlace && wt-lastPlace < 100 {
-			return false
-		}
-		if lastHarvest := c.State.GetLastHarvestTick(); lastHarvest > 0 && wt >= lastHarvest && wt-lastHarvest < 100 {
-			return false
-		}
-		if lastCraft := c.State.GetLastCraftTick(); lastCraft > 0 && wt >= lastCraft && wt-lastCraft < 100 {
-			return false
-		}
-	}
-	return c.StuckTicks >= maxTicks || (maxTicks > 0 && c.TimeInState >= maxTicks)
 }

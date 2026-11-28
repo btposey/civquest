@@ -36,12 +36,12 @@ const (
 var allowedFSMFields = []string{
 	"climbMemory.pockets",
 	"currentRoutine", "currentStage", "escapeLock", "eventSink", "gatherSkips", "hasOrphanNav",
-	"kernel", "lastDiag", "lastFacts", "lastPos", "lastVitalsTick", "managed", "meter", "mu",
+	"kernel", "lastDiag", "lastFacts", "lastVitalsTick", "managed", "meter", "mu",
 	"navTargets", "onRoutineTransition", "onStageTransition", "orphan", "orphanNav",
 	"orphanTick", "planning", "previousRoutine", "previousStage", "rcptBatch", "rcptStatus",
-	"recoverOutbox", "registry", "rendezvousOutbox", "routineEnteredTick", "scanAt",
+	"recoverOutbox", "registry", "rendezvousOutbox", "scanAt",
 	"seenHealth", "seenItems", "seenThreats", "spots", "startedReceipt", "startedTask",
-	"stateEnteredTick", "stuckLog", "stuckTicks", "surveyBackoffUntil", "transitions",
+	"stuckLog", "surveyBackoffUntil", "transitions",
 	"vitalsEmitted", "walks", "watch", "workBackoffUntil",
 }
 

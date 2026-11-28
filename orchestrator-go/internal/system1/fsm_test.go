@@ -202,11 +202,10 @@ func TestFSM_EmergencyToSleepBlockedMidCombat(t *testing.T) {
 	}
 }
 
-func TestFSM_StuckStateFallback(t *testing.T) {
+func TestFSM_ShelterCooldownSuppressesPlacement(t *testing.T) {
 	fsm := NewAgentFSM(StageSettlement, nil)
 	state := NewAgentState()
 
-	// Agent stuck in StageSettlement beyond threshold (600 ticks)
 	ctx := &FSMContext{
 		AgentID: "stuck_agent",
 		State:   state,
@@ -223,16 +222,7 @@ func TestFSM_StuckStateFallback(t *testing.T) {
 		},
 	}
 
-	// Tick repeatedly with identical position to accumulate stuck ticks
-	for i := int64(0); i < 605; i++ {
-		ctx.Frame.WorldTick = 1000 + i
-		_ = fsm.Tick(ctx)
-	}
-
-	if !ctx.IsStuckInState(600) {
-		t.Fatalf("expected IsStuckInState(600) to be true after 605 stationary ticks (stuck=%d, timeInState=%d)",
-			ctx.StuckTicks, ctx.TimeInState)
-	}
+	_ = fsm.Tick(ctx)
 
 	// Recording shelter timeout suppresses further shelter build intents during cooldown even with planks available
 	state.SetLastShelterTimeoutTick(ctx.Frame.WorldTick)

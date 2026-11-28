@@ -231,10 +231,6 @@ type AgentFSM struct {
 	previousStage       Stage
 	currentRoutine      Routine
 	previousRoutine     Routine
-	stateEnteredTick    int64
-	routineEnteredTick  int64
-	stuckTicks          int64
-	lastPos             *civquestv1.Vec3
 	transitions         []StageTransitionRule
 	onStageTransition   func(from, to Stage, reason string)
 	onRoutineTransition func(from, to Routine, reason string)
@@ -500,11 +496,6 @@ func (fsm *AgentFSM) TransitionTo(target State, reason string, ctx *FSMContext) 
 
 	fsm.previousStage = fromStage
 	fsm.currentStage = target
-	if ctx != nil && ctx.Frame != nil {
-		fsm.stateEnteredTick = ctx.Frame.WorldTick
-	}
-	fsm.stuckTicks = 0
-
 	if target == StageEmergency {
 		fsm.previousRoutine = fsm.currentRoutine
 		fsm.currentRoutine = RoutineEmergency
@@ -575,11 +566,9 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 		fsm.lastFacts = fsm.holdEmergencyFactsLocked(ctx)
 	}
 
-	worldTick := int64(0)
 	tod := int64(0)
 	var weather civquestv1.Weather
 	if ctx != nil && ctx.Frame != nil {
-		worldTick = ctx.Frame.WorldTick
 		tod = ctx.Frame.TimeOfDay
 		weather = ctx.Frame.Weather
 		if ctx.State != nil && ctx.Frame.GetReceipt() != nil {
@@ -604,16 +593,9 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 			fromStage := fsm.currentStage
 			fsm.previousStage = fromStage
 			fsm.currentStage = StageDead
-			fsm.stateEnteredTick = worldTick
-			fsm.stuckTicks = 0
-			if ctx != nil {
-				ctx.TimeInState = 0
-				ctx.StuckTicks = 0
-			}
 			prevR := fsm.currentRoutine
 			fsm.previousRoutine = prevR
 			fsm.currentRoutine = RoutineDead
-			fsm.routineEnteredTick = worldTick
 
 			if fsm.onStageTransition != nil {
 				fsm.onStageTransition(fromStage, StageDead, "terminal agent death detected")
@@ -654,50 +636,6 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 		}
 	}
 
-	// 1. Track position & stuckness
-	if ctx != nil && ctx.Frame != nil && ctx.Frame.Status != nil && ctx.Frame.Status.Position != nil {
-		pos := ctx.Frame.Status.Position
-		if fsm.lastPos != nil {
-			dx := pos.X - fsm.lastPos.X
-			dy := pos.Y - fsm.lastPos.Y
-			dz := pos.Z - fsm.lastPos.Z
-			if dx*dx+dy*dy+dz*dz < 0.04 || ctx.Frame.Status.NavigationState == civquestv1.NavigationState_NAVIGATION_STATE_STUCK {
-				activeProgress := false
-				if ctx.State != nil {
-					wt := ctx.Frame.WorldTick
-					if (ctx.State.GetLastShelterPlaceTick() > 0 && wt-ctx.State.GetLastShelterPlaceTick() < 100) ||
-						(ctx.State.GetLastHarvestTick() > 0 && wt-ctx.State.GetLastHarvestTick() < 100) ||
-						(ctx.State.GetLastCraftTick() > 0 && wt-ctx.State.GetLastCraftTick() < 100) {
-						activeProgress = true
-					}
-				}
-				if activeProgress {
-					fsm.stuckTicks = 0
-					fsm.stateEnteredTick = worldTick
-				} else {
-					fsm.stuckTicks++
-				}
-			} else {
-				fsm.stuckTicks = 0
-			}
-			fsm.lastPos.X = pos.X
-			fsm.lastPos.Y = pos.Y
-			fsm.lastPos.Z = pos.Z
-		} else {
-			fsm.lastPos = &civquestv1.Vec3{X: pos.X, Y: pos.Y, Z: pos.Z}
-		}
-	}
-	if ctx != nil {
-		ctx.StuckTicks = fsm.stuckTicks
-		if fsm.stateEnteredTick == 0 {
-			fsm.stateEnteredTick = worldTick
-		}
-		ctx.TimeInState = worldTick - fsm.stateEnteredTick
-		if ctx.TimeInState < 0 {
-			ctx.TimeInState = 0
-		}
-	}
-
 	// 2. Evaluate Tier 1 Macro Stage Transitions
 	stageTransitioned := false
 	routineTransitioned := false
@@ -715,12 +653,6 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 
 		fsm.previousStage = fromStage
 		fsm.currentStage = toStage
-		fsm.stateEnteredTick = worldTick
-		fsm.stuckTicks = 0
-		if ctx != nil {
-			ctx.TimeInState = 0
-			ctx.StuckTicks = 0
-		}
 		stageTransitioned = true
 		transitionReason = ruleDesc
 
@@ -739,12 +671,6 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 			fromStage := fsm.currentStage
 			fsm.previousStage = fromStage
 			fsm.currentStage = rule.ToStage
-			fsm.stateEnteredTick = worldTick
-			fsm.stuckTicks = 0
-			if ctx != nil {
-				ctx.TimeInState = 0
-				ctx.StuckTicks = 0
-			}
 			stageTransitioned = true
 			transitionReason = rule.Description
 			if fsm.onStageTransition != nil {
@@ -781,7 +707,6 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 			prevR := fsm.currentRoutine
 			fsm.previousRoutine = prevR
 			fsm.currentRoutine = newRoutine
-			fsm.routineEnteredTick = worldTick
 			routineTransitioned = true
 			if fsm.onRoutineTransition != nil {
 				fsm.onRoutineTransition(prevR, newRoutine, "circadian schedule progression")
@@ -835,7 +760,6 @@ func (fsm *AgentFSM) Tick(ctx *FSMContext) FSMResult {
 			prevR := fsm.currentRoutine
 			fsm.previousRoutine = prevR
 			fsm.currentRoutine = want
-			fsm.routineEnteredTick = worldTick
 			routineTransitioned = true
 			if fsm.onRoutineTransition != nil {
 				fsm.onRoutineTransition(prevR, want, reason)

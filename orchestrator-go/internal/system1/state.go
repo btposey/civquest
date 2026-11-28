@@ -708,16 +708,6 @@ func (s *AgentState) GetTelemetryFramesSeen() int64 {
 	return s.mem.telemetryFramesSeen
 }
 
-// GetLastShelterPlaceTick returns the world tick when a shelter block/torch/campfire was last placed.
-func (s *AgentState) GetLastShelterPlaceTick() int64 {
-	if s == nil {
-		return 0
-	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.mem.lastShelterPlaceTick
-}
-
 // SetLastShelterTimeoutTick safely records the world tick of a shelter fallback timeout.
 func (s *AgentState) SetLastShelterTimeoutTick(tick int64) {
 	if s == nil {
@@ -782,16 +772,6 @@ func (s *AgentState) SetEstablishingNewSettlement(establishing bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.establishingNewSettlement = establishing
-}
-
-// GetLastHarvestTick safely returns the tick of the last block harvesting event.
-func (s *AgentState) GetLastHarvestTick() int64 {
-	if s == nil {
-		return 0
-	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.mem.lastHarvestTick
 }
 
 // SetLastHarvestTick safely records the tick of the last block harvesting event.
