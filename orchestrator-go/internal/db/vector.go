@@ -57,29 +57,6 @@ func BytesToFloat32Slice(buf []byte) []float32 {
 	return vec
 }
 
-// DotProduct calculates the scalar dot product of two float32 slices.
-// Utilizes 4-way superscalar loop unrolling with independent accumulators to maximize instruction-level
-// parallelism (ILP) and CPU pipeline utilization per ADR-013.
-func DotProduct(a, b []float32) float32 {
-	n := len(a)
-	if n != len(b) || n == 0 {
-		return 0
-	}
-	var d0, d1, d2, d3 float32
-	i := 0
-	for ; i <= n-4; i += 4 {
-		d0 += a[i] * b[i]
-		d1 += a[i+1] * b[i+1]
-		d2 += a[i+2] * b[i+2]
-		d3 += a[i+3] * b[i+3]
-	}
-	dot := (d0 + d1) + (d2 + d3)
-	for ; i < n; i++ {
-		dot += a[i] * b[i]
-	}
-	return dot
-}
-
 // NormSquared computes the squared Euclidean norm of a vector.
 // Utilizes 4-way superscalar loop unrolling with independent accumulators per ADR-013.
 func NormSquared(v []float32) float32 {

@@ -89,22 +89,6 @@ func (a *AdminClient) Close() error {
 	return a.client.Close()
 }
 
-// Target returns the connection target string.
-func (a *AdminClient) Target() string {
-	if a == nil || a.client == nil {
-		return ""
-	}
-	return a.client.Target()
-}
-
-// HasAuth returns true if sharedKey is non-empty.
-func (a *AdminClient) HasAuth() bool {
-	if a == nil || a.client == nil {
-		return false
-	}
-	return a.client.HasAuth()
-}
-
 func parseCoords(raw string) (*civquestv1.Vec3, error) {
 	if raw == "" {
 		return nil, nil

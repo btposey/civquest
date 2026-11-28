@@ -28,8 +28,6 @@ func zombieAt(id int32, x, z float64, dist float32) *civquestv1.VisibleEntity {
 	return &civquestv1.VisibleEntity{EntityId: id, EntityType: "minecraft:zombie", IsHostile: true, Distance: dist, Position: &civquestv1.Vec3{X: x, Y: 64, Z: z}}
 }
 
-func topIs(r replayRecord, kind string) bool { return strings.HasPrefix(r.Top, kind) }
-
 // Drowning: damage lands once per 20 ticks; the frames between damage edges must stay in the
 // reflex, and it only pops once out of the water with air restored.
 func scenarioDrownHoldsUntilAirRestored() replayScenario {

@@ -169,15 +169,6 @@ func NewCompanionService(agentDB *db.AgentDB, repDB *db.ReputationDB, agentConfi
 	return s
 }
 
-// Close cleanly flushes and terminates background persistence for CompanionService.
-func (s *CompanionService) Close() {
-	s.stopOnce.Do(func() {
-		if s.persistCh != nil {
-			close(s.persistCh)
-		}
-	})
-}
-
 // GetState returns the current companion state.
 func (s *CompanionService) GetState() CompanionState {
 	s.mu.RLock()
@@ -214,20 +205,6 @@ func (s *CompanionService) SetBondedPlayer(uuid, name string) {
 	s.bondedPlayerName = name
 }
 
-// GetWaitPosition returns the held position when in WAIT mode.
-func (s *CompanionService) GetWaitPosition() *civquestv1.Vec3 {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if s.waitPos == nil {
-		return nil
-	}
-	return &civquestv1.Vec3{
-		X: s.waitPos.X,
-		Y: s.waitPos.Y,
-		Z: s.waitPos.Z,
-	}
-}
-
 // SetWaitPosition sets the wait position.
 func (s *CompanionService) SetWaitPosition(pos *civquestv1.Vec3) {
 	s.mu.Lock()
@@ -241,17 +218,6 @@ func (s *CompanionService) SetWaitPosition(pos *civquestv1.Vec3) {
 		Y: pos.Y,
 		Z: pos.Z,
 	}
-}
-
-// SetRelationshipInMemory sets or updates a relationship directly in the in-memory cache.
-func (s *CompanionService) SetRelationshipInMemory(rel db.Relationship) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.relCache == nil {
-		s.relCache = make(map[string]*db.Relationship)
-	}
-	copyRel := rel
-	s.relCache[rel.EntityUUID] = &copyRel
 }
 
 // GetRelationship retrieves the relationship entry for playerUUID from memory cache or AgentDB.

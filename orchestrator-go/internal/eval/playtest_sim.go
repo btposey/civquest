@@ -323,15 +323,6 @@ func (s *PlaytestSim) RemoveItem(id string, count int32) bool {
 	return true
 }
 
-func (s *PlaytestSim) removeAnyLog() bool {
-	for _, it := range s.inventory {
-		if strings.HasSuffix(it.ItemId, "_log") && it.Count > 0 {
-			return s.RemoveItem(it.ItemId, 1)
-		}
-	}
-	return false
-}
-
 // InventorySummary renders the inventory as "item xN, ...".
 func (s *PlaytestSim) InventorySummary() string {
 	parts := make([]string, 0, len(s.inventory))

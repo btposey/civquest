@@ -219,22 +219,6 @@ func (s *InvariantSuite) RecordCollisionCheck(tick int64, agentAABBIntersectsSol
 	}
 }
 
-// RecordShelterStall detects 30s timeout freezes or FSM oscillations.
-func (s *InvariantSuite) RecordShelterStall(tick int64, desc string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.ShelterStallsDetected++
-	s.ShelterFailures = append(s.ShelterFailures, fmt.Sprintf("tick %d: shelter stall/timeout: %s", tick, desc))
-}
-
-// RecordShelterOscillation records FSM fluttering.
-func (s *InvariantSuite) RecordShelterOscillation(tick int64, desc string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.ShelterOscillations++
-	s.ShelterFailures = append(s.ShelterFailures, fmt.Sprintf("tick %d: shelter FSM oscillation: %s", tick, desc))
-}
-
 // ==============================================================================
 // Invariant 4: Workstation Crafting
 // ==============================================================================

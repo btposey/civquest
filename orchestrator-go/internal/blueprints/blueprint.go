@@ -550,14 +550,6 @@ func LoadYAML(path string) (*Blueprint, error) {
 }
 
 // SaveYAML saves the blueprint to disk in YAML format.
-func SaveYAML(path string, bp *Blueprint) error {
-	if bp == nil {
-		return ErrNilBlueprint
-	}
-	return bp.SaveYAML(path)
-}
-
-// SaveYAML saves the blueprint to disk in YAML format.
 func (b *Blueprint) SaveYAML(path string) error {
 	if err := b.Validate(); err != nil {
 		return err
@@ -600,14 +592,6 @@ func LoadJSON(path string) (*Blueprint, error) {
 }
 
 // SaveJSON saves the blueprint to disk in JSON format.
-func SaveJSON(path string, bp *Blueprint) error {
-	if bp == nil {
-		return ErrNilBlueprint
-	}
-	return bp.SaveJSON(path)
-}
-
-// SaveJSON saves the blueprint to disk in JSON format.
 func (b *Blueprint) SaveJSON(path string) error {
 	if err := b.Validate(); err != nil {
 		return err
@@ -646,14 +630,6 @@ func LoadFile(path string) (*Blueprint, error) {
 		}
 		return LoadYAML(path)
 	}
-}
-
-// SaveFile saves the blueprint to disk, choosing JSON or YAML based on file extension.
-func SaveFile(path string, bp *Blueprint) error {
-	if bp == nil {
-		return ErrNilBlueprint
-	}
-	return bp.SaveFile(path)
 }
 
 // SaveFile saves the blueprint to disk, choosing JSON or YAML based on file extension.

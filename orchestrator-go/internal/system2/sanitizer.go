@@ -168,22 +168,6 @@ func WithMaxChatLength(maxLen int) SanitizerOption {
 	}
 }
 
-// WithBlockInjections toggles whether detected injection attempts are rejected immediately.
-func WithBlockInjections(block bool) SanitizerOption {
-	return func(s *ChatSanitizer) {
-		s.blockInjections = block
-	}
-}
-
-// WithSafeFallbackReply configures the fallback reply used when output leakage is detected.
-func WithSafeFallbackReply(reply string) SanitizerOption {
-	return func(s *ChatSanitizer) {
-		if strings.TrimSpace(reply) != "" {
-			s.safeFallbackReply = reply
-		}
-	}
-}
-
 // ChatSanitizer coordinates input sanitization, heuristic injection detection,
 // delimiter isolation, and output validation to defend agents against adversarial dialogue.
 type ChatSanitizer struct {
@@ -208,11 +192,6 @@ func NewChatSanitizer(opts ...SanitizerOption) *ChatSanitizer {
 // BlockInjections returns whether the sanitizer is configured to block injection attempts.
 func (s *ChatSanitizer) BlockInjections() bool {
 	return s.blockInjections
-}
-
-// MaxChatLength returns the configured maximum chat length.
-func (s *ChatSanitizer) MaxChatLength() int {
-	return s.maxChatLength
 }
 
 // SanitizeInput cleanses an untrusted chat message:
@@ -448,23 +427,3 @@ func sanitizeSenderName(name string) string {
 
 // Package-level default instance
 var defaultSanitizer = NewChatSanitizer()
-
-// SanitizeInput cleanses an untrusted chat input using the default ChatSanitizer.
-func SanitizeInput(raw string) string {
-	return defaultSanitizer.SanitizeInput(raw)
-}
-
-// DetectInjection inspects untrusted chat input using the default ChatSanitizer.
-func DetectInjection(input string) (bool, string) {
-	return defaultSanitizer.DetectInjection(input)
-}
-
-// EnvelopeUntrustedChat encloses untrusted chat using the default ChatSanitizer.
-func EnvelopeUntrustedChat(sender, message string) string {
-	return defaultSanitizer.EnvelopeUntrustedChat(sender, message)
-}
-
-// ValidateOutput validates model output using the default ChatSanitizer.
-func ValidateOutput(output string, promptFragments ...string) (bool, string) {
-	return defaultSanitizer.ValidateOutput(output, promptFragments...)
-}

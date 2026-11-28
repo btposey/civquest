@@ -55,14 +55,6 @@ func (v *DialogueVitals) WithFactGraph(facts *system1.FactGraph) *DialogueVitals
 	return v
 }
 
-// WithVerifiedFacts attaches formatted verified environmental facts to DialogueVitals.
-func (v *DialogueVitals) WithVerifiedFacts(factsContext string) *DialogueVitals {
-	if v != nil {
-		v.VerifiedFacts = factsContext
-	}
-	return v
-}
-
 // ChatDialogueRequest represents an incoming verbal chat event from a player.
 type ChatDialogueRequest struct {
 	PlayerUUID    string          `json:"player_uuid"`
@@ -79,28 +71,6 @@ type ChatDialogueRequest struct {
 	Identity *xdg.AgentIdentityConfig `json:"-"`
 }
 
-// WithFactGraph formats and attaches verified environmental facts to ChatDialogueRequest via FactGraph.ToPromptContext().
-func (r *ChatDialogueRequest) WithFactGraph(facts *system1.FactGraph) *ChatDialogueRequest {
-	if r != nil && facts != nil {
-		r.VerifiedFacts = facts.ToPromptContext()
-		if r.Vitals != nil {
-			r.Vitals.VerifiedFacts = r.VerifiedFacts
-		}
-	}
-	return r
-}
-
-// WithVerifiedFacts attaches formatted verified environmental facts to ChatDialogueRequest.
-func (r *ChatDialogueRequest) WithVerifiedFacts(factsContext string) *ChatDialogueRequest {
-	if r != nil {
-		r.VerifiedFacts = factsContext
-		if r.Vitals != nil {
-			r.Vitals.VerifiedFacts = factsContext
-		}
-	}
-	return r
-}
-
 // TradeDialogueRequest represents an active barter trade negotiation initiated by a player.
 type TradeDialogueRequest struct {
 	PlayerEntityID int32                        `json:"player_entity_id"`
@@ -115,28 +85,6 @@ type TradeDialogueRequest struct {
 	VerifiedFacts  string                       `json:"verified_facts,omitempty"`
 	// Identity, when set, replaces the service's configured identity for this reply.
 	Identity *xdg.AgentIdentityConfig `json:"-"`
-}
-
-// WithFactGraph formats and attaches verified environmental facts to TradeDialogueRequest via FactGraph.ToPromptContext().
-func (r *TradeDialogueRequest) WithFactGraph(facts *system1.FactGraph) *TradeDialogueRequest {
-	if r != nil && facts != nil {
-		r.VerifiedFacts = facts.ToPromptContext()
-		if r.Vitals != nil {
-			r.Vitals.VerifiedFacts = r.VerifiedFacts
-		}
-	}
-	return r
-}
-
-// WithVerifiedFacts attaches formatted verified environmental facts to TradeDialogueRequest.
-func (r *TradeDialogueRequest) WithVerifiedFacts(factsContext string) *TradeDialogueRequest {
-	if r != nil {
-		r.VerifiedFacts = factsContext
-		if r.Vitals != nil {
-			r.Vitals.VerifiedFacts = factsContext
-		}
-	}
-	return r
 }
 
 // CounterOfferItem represents an item offered or demanded in barter trade.
@@ -277,15 +225,6 @@ func WithDialogueRand(randFn func() float64) DialogueOption {
 	}
 }
 
-// WithDialogueSanitizer assigns a custom ChatSanitizer to the DialogueService.
-func WithDialogueSanitizer(sanitizer *ChatSanitizer) DialogueOption {
-	return func(s *DialogueService) {
-		if sanitizer != nil {
-			s.sanitizer = sanitizer
-		}
-	}
-}
-
 // DialogueService orchestrates Pipeline A: conversational dialogue, barter haggling,
 // Hero Prestige progression, and stochastic disobedience evaluation.
 type DialogueService struct {
@@ -343,25 +282,11 @@ func (s *DialogueService) Client() *Client {
 	return s.client
 }
 
-// Sanitizer returns the ChatSanitizer used by DialogueService.
-func (s *DialogueService) Sanitizer() *ChatSanitizer {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.sanitizer
-}
-
 // ReputationDB returns the clan reputation database handle.
 func (s *DialogueService) ReputationDB() *db.ReputationDB {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.reputation
-}
-
-// MemoryPipeline returns the episodic memory pipeline handle.
-func (s *DialogueService) MemoryPipeline() *memory.Pipeline {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.memory
 }
 
 // Close gracefully closes any underlying resources owned by DialogueService (such as reputation.db).

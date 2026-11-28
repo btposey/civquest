@@ -36,22 +36,6 @@ func makeUniformSurveyReport(ox, oy, oz float64, tick int64, featureType, blockI
 	}
 }
 
-func makeIdleExploreFrame(agentID string, tick int64, x, y, z float64, navState civquestv1.NavigationState) *civquestv1.TelemetryFrame {
-	return &civquestv1.TelemetryFrame{
-		WorldTick: tick,
-		TimeOfDay: 3000,
-		Weather:   civquestv1.Weather_WEATHER_CLEAR,
-		Status: &civquestv1.AgentStatus{
-			AgentId:         agentID,
-			Health:          20.0,
-			MaxHealth:       20.0,
-			FoodLevel:       20,
-			Position:        &civquestv1.Vec3{X: x, Y: y, Z: z},
-			NavigationState: navState,
-		},
-	}
-}
-
 func TestHorizonBearingMathAndSummary(t *testing.T) {
 	// Verify exact Minecraft native yaw math: dx = -sin(rad), dz = cos(rad)
 	cases := []struct {

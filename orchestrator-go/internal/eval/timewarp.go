@@ -28,17 +28,6 @@ func posToKey(pos *civquestv1.BlockPosProto) BlockPosKey {
 	return BlockPosKey{X: pos.X, Y: pos.Y, Z: pos.Z}
 }
 
-func vecToKey(v *civquestv1.Vec3) BlockPosKey {
-	if v == nil {
-		return BlockPosKey{}
-	}
-	return BlockPosKey{
-		X: int32(math.Floor(v.X)),
-		Y: int32(math.Floor(v.Y)),
-		Z: int32(math.Floor(v.Z)),
-	}
-}
-
 // TimeWarpConfig configures the simulated time-warp physical world and cognitive agent harness.
 type TimeWarpConfig struct {
 	AgentID              string
@@ -289,11 +278,6 @@ func (sim *TimeWarpSimulation) SetPosition(x, y, z float64) {
 	sim.pos.Z = z
 }
 
-// SetWeather sets the virtual world's weather.
-func (sim *TimeWarpSimulation) SetWeather(w civquestv1.Weather) {
-	sim.weather = w
-}
-
 // AddBlock places a block into the simulated voxel world.
 func (sim *TimeWarpSimulation) AddBlock(x, y, z int32, blockID string) {
 	sim.blocks[BlockPosKey{X: x, Y: y, Z: z}] = blockID
@@ -343,27 +327,6 @@ func (sim *TimeWarpSimulation) RemoveBlock(x, y, z int32) {
 func (sim *TimeWarpSimulation) HasBlock(x, y, z int32) (string, bool) {
 	id, ok := sim.blocks[BlockPosKey{X: x, Y: y, Z: z}]
 	return id, ok
-}
-
-// AddEntity adds a visible entity to the world.
-func (sim *TimeWarpSimulation) AddEntity(e *civquestv1.VisibleEntity) {
-	if e != nil {
-		sim.entities = append(sim.entities, e)
-	}
-}
-
-// ClearEntities clears all visible entities from the world.
-func (sim *TimeWarpSimulation) ClearEntities() {
-	sim.entities = make([]*civquestv1.VisibleEntity, 0)
-}
-
-// InjectChat stages an incoming chat message delivered in the next frame.
-func (sim *TimeWarpSimulation) InjectChat(sender, text string) {
-	sim.injectedChats = append(sim.injectedChats, &civquestv1.ChatEvent{
-		SenderName: sender,
-		Message:    text,
-		Distance:   2.0,
-	})
 }
 
 // InventoryItemCount returns the quantity of itemId carried in the virtual agent's inventory.

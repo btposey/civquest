@@ -1771,11 +1771,6 @@ type TradeValuation struct {
 	UpdatedTick    int64
 }
 
-// UpsertTradeValuation inserts or updates a single item valuation entry in memory.db.
-func (a *AgentDB) UpsertTradeValuation(ctx context.Context, v TradeValuation) error {
-	return a.UpsertTradeValuationsBatch(ctx, []TradeValuation{v})
-}
-
 // UpsertTradeValuationsBatch inserts or updates multiple item valuation entries in a single write transaction.
 func (a *AgentDB) UpsertTradeValuationsBatch(ctx context.Context, valuations []TradeValuation) error {
 	if len(valuations) == 0 {

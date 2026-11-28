@@ -163,15 +163,6 @@ func (t *Tracer) OutputDir() string {
 	return t.outputDir
 }
 
-// Events returns a copy of all recorded events.
-func (t *Tracer) Events() []TraceEvent {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	cp := make([]TraceEvent, len(t.events))
-	copy(cp, t.events)
-	return cp
-}
-
 func (t *Tracer) emit(layer Layer, category, agentID, summary string, tick int64, details map[string]any) {
 	ev := TraceEvent{
 		Timestamp: time.Now().UTC().Format(time.RFC3339Nano),

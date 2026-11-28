@@ -72,8 +72,6 @@ type planTarget struct {
 	Attempts int
 }
 
-func (t planTarget) set() bool { return t.Kind != "" }
-
 // planLocal is the plan frame Local.
 type planLocal struct {
 	Plan       plan.Plan

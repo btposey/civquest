@@ -305,38 +305,6 @@ func FrontierCabinIntents(center *civquestv1.Vec3) []*civquestv1.PlaceBlockInten
 	return base
 }
 
-// FrontierCabinBlueprintByPhase returns the cabin block placements grouped strictly by phases 1 through 6:
-// Phase 1: 5x5 Floor (Y=0)
-// Phase 2: 4 Corner Pillars (Y=1..3)
-// Phase 3: Perimeter Wall Faces (Y=1..3)
-// Phase 4: Doorway and windows (Y=1..2)
-// Phase 5: Roof (Y=4)
-// Phase 6: Inside Torch (Y=2)
-func FrontierCabinBlueprintByPhase() []*civquestv1.PlaceBlockIntent {
-	raw := rawCabinBlocks()
-	var sorted []CabinBlockIntent
-	for phase := 1; phase <= 6; phase++ {
-		for _, b := range raw {
-			if b.Phase == phase {
-				sorted = append(sorted, b)
-			}
-		}
-	}
-
-	intents := make([]*civquestv1.PlaceBlockIntent, len(sorted))
-	for i, b := range sorted {
-		intents[i] = &civquestv1.PlaceBlockIntent{
-			TargetVoxel: &civquestv1.BlockPosProto{
-				X: b.X,
-				Y: b.Y,
-				Z: b.Z,
-			},
-			BlockStateString: b.State,
-		}
-	}
-	return intents
-}
-
 // CabinBlockPhase returns the construction phase (1-6) corresponding to a block intent at the given index.
 func CabinBlockPhase(index int) int {
 	raw := rawCabinBlocks()
@@ -344,41 +312,6 @@ func CabinBlockPhase(index int) int {
 		return CabinPhaseTorch
 	}
 	return raw[index].Phase
-}
-
-// FrontierCabinSpec returns a reusable BlueprintSpec struct suitable for serialization or YAML storage.
-func FrontierCabinSpec() *BlueprintSpec {
-	raw := rawCabinBlocks()
-	blocks := make([]BlockPlacement, len(raw))
-	for i, b := range raw {
-		blocks[i] = BlockPlacement{
-			X:     int(b.X + 2), // normalized to [0, 4]
-			Y:     int(b.Y),     // [0, 4]
-			Z:     int(b.Z + 2), // normalized to [0, 4]
-			State: b.State,
-		}
-	}
-
-	return &BlueprintSpec{
-		Name:    "Frontier Cabin",
-		Version: 1,
-		Type:    "cabin",
-		Style:   "frontier",
-		Dimensions: Dimensions{
-			Width:  5,
-			Height: 5,
-			Length: 5,
-		},
-		Phases: []string{
-			"1: Foundation Floor (oak_planks)",
-			"2: Corner Pillars (oak_log)",
-			"3: Wall Faces (oak_planks)",
-			"4: Doorway and Windows (oak_door, glass_pane)",
-			"5: Roof Slabs (oak_slab)",
-			"6: Interior Lighting (torch)",
-		},
-		Blocks: blocks,
-	}
 }
 
 // The agent's body, as the mod judges a placement: 0.6 wide (and a hair, the position being

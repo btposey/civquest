@@ -173,27 +173,6 @@ func defaultTransitionRules() []StageTransitionRule {
 	}
 }
 
-func executeStageSkill(ctx *FSMContext, skillName string, fallback Skill, emergency bool) []FSMIntent {
-	if ctx == nil || ctx.Frame == nil || ctx.Frame.Status == nil {
-		return nil
-	}
-	reg := resolveContextRegistry(ctx)
-	ensureFSMFacts(ctx, reg)
-	skillCtx := buildSkillContext(ctx, reg)
-	skill := fallback
-	if s, ok := reg.GetSkill(skillName); ok && s != nil {
-		skill = s
-	}
-	if skill == nil {
-		return nil
-	}
-	raw, err := skill.Execute(skillCtx, ctx.Facts)
-	if err != nil {
-		return nil
-	}
-	return wrapStageIntents(raw, emergency)
-}
-
 // ActivityFrameView is a read-only snapshot of one frame of the agent's activity stack
 // (viewer / diagnostics). The stack itself is the htpda.Kernel owned by AgentFSM.
 type ActivityFrameView struct {

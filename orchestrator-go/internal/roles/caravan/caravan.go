@@ -395,14 +395,6 @@ func NewCaravanManager(cfg CaravanManagerConfig) (*CaravanManager, error) {
 	}, nil
 }
 
-// SetPartnerDatabases configures partner clan databases dynamically.
-func (m *CaravanManager) SetPartnerDatabases(civic *db.CivicRegistryDB, diplo *db.DiplomacyDB) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.partnerCivicDB = civic
-	m.partnerDiplomacyDB = diplo
-}
-
 // SurplusTracker returns the underlying surplus tracker.
 func (m *CaravanManager) SurplusTracker() *SurplusTracker {
 	return m.surplusTracker

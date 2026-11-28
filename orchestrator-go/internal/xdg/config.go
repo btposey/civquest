@@ -762,16 +762,6 @@ func (r *Resolver) SaveAgentSkill(agentName string, content string) error {
 	return nil
 }
 
-// LoadAgentSkill loads the skill prompt for the named agent via the default resolver.
-func LoadAgentSkill(agentName string) (string, error) {
-	return defaultResolver.LoadAgentSkill(agentName)
-}
-
-// SaveAgentSkill saves the skill prompt for the named agent via the default resolver.
-func SaveAgentSkill(agentName string, content string) error {
-	return defaultResolver.SaveAgentSkill(agentName, content)
-}
-
 // ==================== INTERNAL I/O HELPERS ====================
 
 func readYAMLFile(path string, out any) error {

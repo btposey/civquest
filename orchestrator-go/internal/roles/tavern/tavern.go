@@ -66,12 +66,6 @@ func IsSecondaryHobbyHours(timeOfDay int64) bool {
 	return tod >= TickHobbyStart && tod < TickEveningStart
 }
 
-// IsOffShift checks if an agent is outside their primary daytime working hours (1000-8000).
-func IsOffShift(timeOfDay int64) bool {
-	tod := ((timeOfDay % TickCycleLength) + TickCycleLength) % TickCycleLength
-	return tod < TickWorkStart || tod >= TickHobbyStart
-}
-
 // ==================== EMERGENT HOBBY UNLOCKING ====================
 
 // Feedstock block and item identifiers for secondary hobbies.
@@ -550,14 +544,6 @@ type TavernManager struct {
 	rumorsDB      *db.RumorsDB
 	tavernkeepers map[string]*civquestv1.Vec3 // agentID -> position
 	patrons       map[string]*civquestv1.Vec3 // agentID -> position
-}
-
-// NewTavernManager constructs a TavernManager backed by clan storage.
-func NewTavernManager(storage *db.ClanStorage) *TavernManager {
-	if storage == nil {
-		return NewTavernManagerWithDBs(nil, nil)
-	}
-	return NewTavernManagerWithDBs(storage.CivicRegistry, storage.Rumors)
 }
 
 // NewTavernManagerWithDBs constructs a TavernManager with explicit database handles.

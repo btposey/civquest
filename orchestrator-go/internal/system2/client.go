@@ -57,13 +57,6 @@ func WithHTTPClient(httpClient *http.Client) Option {
 	}
 }
 
-// WithBaseURL overrides the gateway base URL.
-func WithBaseURL(baseURL string) Option {
-	return func(c *Client) {
-		c.baseURL = strings.TrimRight(baseURL, "/")
-	}
-}
-
 // WithInferenceProxy routes all requests through the supervisor-hosted shared
 // inference gateway (ADR-038). The proxy queues without timeout and enforces
 // the request deadline after slot acquisition, so the client-side timeout is
@@ -84,15 +77,6 @@ func WithMaxRetries(n int) Option {
 	return func(c *Client) {
 		if n >= 0 {
 			c.maxRetries = n
-		}
-	}
-}
-
-// WithQueueTimeout configures a queue timeout on the inference governor.
-func WithQueueTimeout(d time.Duration) Option {
-	return func(c *Client) {
-		if c.governor != nil {
-			c.governor.queueTimeout = d
 		}
 	}
 }
@@ -640,11 +624,6 @@ func CompleteStructured[T any](ctx context.Context, c *Client, messages []ChatMe
 		return result, err
 	}
 	return result, nil
-}
-
-// CompleteStructuredWithClient is a helper allowing client-first argument ordering.
-func CompleteStructuredWithClient[T any](c *Client, ctx context.Context, messages []ChatMessage) (T, error) {
-	return CompleteStructured[T](ctx, c, messages)
 }
 
 // CompleteCreative executes a creative completion (dialogue, chronicler books, lore)

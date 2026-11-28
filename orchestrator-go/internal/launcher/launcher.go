@@ -284,24 +284,6 @@ func StartProcess(cmd *exec.Cmd) (*ManagedProcess, error) {
 	return p, nil
 }
 
-// MonitorProcess attaches an exit observation monitor to an already-started exec.Cmd.
-func MonitorProcess(cmd *exec.Cmd) (*ManagedProcess, error) {
-	if cmd == nil || cmd.Process == nil {
-		return nil, errors.New("cmd or cmd.Process cannot be nil")
-	}
-
-	p := &ManagedProcess{
-		cmd:      cmd,
-		pid:      cmd.Process.Pid,
-		exitChan: make(chan int, 1),
-		done:     make(chan struct{}),
-	}
-
-	go p.monitor()
-
-	return p, nil
-}
-
 func (p *ManagedProcess) monitor() {
 	var exitCode int
 	err := p.cmd.Wait()
@@ -335,22 +317,9 @@ func (p *ManagedProcess) PID() int {
 	return p.pid
 }
 
-// Cmd returns the underlying exec.Cmd.
-func (p *ManagedProcess) Cmd() *exec.Cmd {
-	return p.cmd
-}
-
 // ProcessExited returns a channel that receives the process exit code when it terminates.
 func (p *ManagedProcess) ProcessExited() <-chan int {
 	return p.exitChan
-}
-
-// Wait blocks until the process exits and returns its exit code.
-func (p *ManagedProcess) Wait() int {
-	<-p.done
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.exitCode
 }
 
 // ExitCode returns the exit code if exited, or -1 if still running.

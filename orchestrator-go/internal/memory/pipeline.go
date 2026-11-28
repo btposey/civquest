@@ -45,15 +45,6 @@ func WithStoreUnvectorized(store bool) Option {
 	}
 }
 
-// WithEmbedTextFunc customizes the text extracted from MemoryEvent to produce its vector embedding.
-func WithEmbedTextFunc(fn func(MemoryEvent) string) Option {
-	return func(p *Pipeline) {
-		if fn != nil {
-			p.embedTextFunc = fn
-		}
-	}
-}
-
 // Pipeline coordinates episodic memory ingestion, embedding generation,
 // vector similarity retrieval, and prompt context formatting.
 type Pipeline struct {
@@ -138,11 +129,6 @@ func (p *Pipeline) SetStoreUnvectorized(store bool) {
 // AgentDB returns the underlying AgentDB.
 func (p *Pipeline) AgentDB() *db.AgentDB {
 	return p.agentDB
-}
-
-// Embedder returns the underlying Embedder.
-func (p *Pipeline) Embedder() Embedder {
-	return p.embedder
 }
 
 // resolveActorsJSON validates and normalizes the actors JSON string representation.

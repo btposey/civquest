@@ -15,7 +15,6 @@ package integration
 import (
 	"fmt"
 	"math"
-	"os"
 	"strings"
 	"testing"
 
@@ -26,15 +25,6 @@ import (
 )
 
 const simTicksPerMinute = 20 * 60
-
-// pendingFix skips a scenario whose fix is not in git history yet. Remove the call (and the
-// bead from the report's skip list) in the commit that lands the fix.
-func pendingFix(t *testing.T, bead, why string) {
-	t.Helper()
-	if os.Getenv("PLAYTEST2_RUN_PENDING") == "" {
-		t.Skipf("pending %s: %s (PLAYTEST2_RUN_PENDING=1 to run anyway)", bead, why)
-	}
-}
 
 func groundWorld(half int32) *eval.SyntheticStartingWorld {
 	w := eval.NewBlankWorld()

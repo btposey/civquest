@@ -225,13 +225,6 @@ func (s *Server) Stop(ctx context.Context) error {
 	return s.httpSrv.Shutdown(ctx)
 }
 
-// Addr returns the bound TCP host:port string.
-func (s *Server) Addr() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.addr
-}
-
 // URL returns the full HTTP URL to access the studio.
 func (s *Server) URL() string {
 	s.mu.Lock()

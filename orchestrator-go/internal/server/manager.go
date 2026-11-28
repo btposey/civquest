@@ -219,11 +219,6 @@ func NewManager(r *xdg.Resolver) *Manager {
 	return &Manager{resolver: r}
 }
 
-// Resolver returns the underlying XDG resolver.
-func (m *Manager) Resolver() *xdg.Resolver {
-	return m.resolver
-}
-
 // Status inspects the server domain and returns its runtime status.
 func (m *Manager) Status() (domain.ServerStatus, error) {
 	return domain.DetectServer(m.resolver)

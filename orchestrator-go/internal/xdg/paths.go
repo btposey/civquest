@@ -678,12 +678,6 @@ func (r *Resolver) InitClanDirectories(clanID string) error {
 	return nil
 }
 
-// ValidateIdentifier validates that an identifier conforms to the allowlist (1-32 alphanumeric, _, - characters)
-// and protects against path traversal attempts.
-func ValidateIdentifier(id string) error {
-	return validateIdentifier(id)
-}
-
 // ValidateAgentName validates an agent name using the identifier allowlist rules, returning ErrInvalidAgentName
 // if validation fails.
 func ValidateAgentName(agentName string) error {
@@ -853,29 +847,11 @@ func GraveyardAgentDir(agentName, uuid string, tick int64) (string, error) {
 	return defaultResolver.GraveyardAgentDir(agentName, uuid, tick)
 }
 
-// GraveyardMemoryDBPath returns memory.db path for deceased agent via the default resolver.
-func GraveyardMemoryDBPath(agentName, uuid string, tick int64) (string, error) {
-	return defaultResolver.GraveyardMemoryDBPath(agentName, uuid, tick)
-}
-
-// GraveyardDeathCertificatePath returns death certificate path for deceased agent via the default resolver.
-func GraveyardDeathCertificatePath(agentName, uuid string, tick int64) (string, error) {
-	return defaultResolver.GraveyardDeathCertificatePath(agentName, uuid, tick)
-}
-
-// GraveyardEpitaphPath returns epitaph path for deceased agent via the default resolver.
-func GraveyardEpitaphPath(agentName, uuid string, tick int64) (string, error) {
-	return defaultResolver.GraveyardEpitaphPath(agentName, uuid, tick)
-}
-
 // AgentStateDir returns $XDG_STATE_HOME/civquest/agents/{agent_name} via the default resolver.
 func AgentStateDir(agentName string) string { return defaultResolver.AgentStateDir(agentName) }
 
 // AgentLogPath returns {agent_name}.log path via the default resolver.
 func AgentLogPath(agentName string) string { return defaultResolver.AgentLogPath(agentName) }
-
-// AgentPIDPath returns {agent_name}.pid path via the default resolver.
-func AgentPIDPath(agentName string) string { return defaultResolver.AgentPIDPath(agentName) }
 
 // AgentSocketPath returns {agent_name}.sock path via the default resolver.
 func AgentSocketPath(agentName string) string { return defaultResolver.AgentSocketPath(agentName) }
@@ -883,41 +859,8 @@ func AgentSocketPath(agentName string) string { return defaultResolver.AgentSock
 // SupervisorPIDPath returns supervisor.pid path via the default resolver.
 func SupervisorPIDPath() string { return defaultResolver.SupervisorPIDPath() }
 
-// BinDir returns $XDG_DATA_HOME/civquest/bin via the default resolver.
-func BinDir() string { return defaultResolver.BinDir() }
-
-// AgentsManifestPath returns civquest.agents.json path via the default resolver.
-func AgentsManifestPath() string { return defaultResolver.AgentsManifestPath() }
-
-// ServerDir returns $XDG_DATA_HOME/civquest/server via the default resolver.
-func ServerDir() string { return defaultResolver.ServerDir() }
-
-// ServerModsDir returns $XDG_DATA_HOME/civquest/server/mods via the default resolver.
-func ServerModsDir() string { return defaultResolver.ServerModsDir() }
-
-// ServerManifestPath returns civquest.server.json path via the default resolver.
-func ServerManifestPath() string { return defaultResolver.ServerManifestPath() }
-
-// ServerRunScriptPath returns run.sh path via the default resolver.
-func ServerRunScriptPath() string { return defaultResolver.ServerRunScriptPath() }
-
-// ServerPropertiesPath returns server.properties path via the default resolver.
-func ServerPropertiesPath() string { return defaultResolver.ServerPropertiesPath() }
-
-// ServerEULAPath returns eula.txt path via the default resolver.
-func ServerEULAPath() string { return defaultResolver.ServerEULAPath() }
-
-// ServerPIDPath returns server.pid path via the default resolver.
-func ServerPIDPath() string { return defaultResolver.ServerPIDPath() }
-
-// ServerLogPath returns server.log path via the default resolver.
-func ServerLogPath() string { return defaultResolver.ServerLogPath() }
-
 // InitDirectories initializes the standard directory skeleton via the default resolver.
 func InitDirectories() error { return defaultResolver.InitDirectories() }
-
-// InitServerDirectories initializes server directories via the default resolver.
-func InitServerDirectories() error { return defaultResolver.InitServerDirectories() }
 
 // InitAgentDirectories initializes directories for an agent via the default resolver.
 func InitAgentDirectories(agentName string) error {
@@ -926,18 +869,3 @@ func InitAgentDirectories(agentName string) error {
 
 // InitClanDirectories initializes directories for a clan via the default resolver.
 func InitClanDirectories(clanID string) error { return defaultResolver.InitClanDirectories(clanID) }
-
-// ServerDataDir returns $XDG_DATA_HOME/civquest/servers/{server_id} via the default resolver.
-func ServerDataDir() string { return defaultResolver.ServerDataDir() }
-
-// ServerStateDir returns $XDG_STATE_HOME/civquest/servers/{server_id} via the default resolver.
-func ServerStateDir() string { return defaultResolver.ServerStateDir() }
-
-// ServerAgentsConfigDir returns $XDG_CONFIG_HOME/civquest/servers/{server_id}/agents via the default resolver.
-func ServerAgentsConfigDir() string { return defaultResolver.ServerAgentsConfigDir() }
-
-// ServerID returns the server ID configured on the default resolver.
-func ServerID() string { return defaultResolver.ServerID() }
-
-// ForServer returns a copy of the default resolver configured for the specified server ID.
-func ForServer(serverID string) *Resolver { return defaultResolver.ForServer(serverID) }

@@ -236,14 +236,6 @@ func hasCycle(graph map[string]map[string]bool) bool {
 	return false
 }
 
-// GetRecipe retrieves a recipe by ID.
-func (d *RecipeDAG) GetRecipe(recipeID string) (*Recipe, bool) {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	r, ok := d.recipes[recipeID]
-	return r, ok
-}
-
 // RecipesProducing returns all recipes that output the specified item.
 func (d *RecipeDAG) RecipesProducing(itemID string) []*Recipe {
 	d.mu.RLock()
