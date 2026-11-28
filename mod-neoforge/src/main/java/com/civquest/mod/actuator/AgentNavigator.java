@@ -97,8 +97,8 @@ public class AgentNavigator {
     private boolean intoCell;
     /** The target's column was not loaded yet, so its ground is still to be found. */
     private boolean groundPending;
-    /** How close to the centre of its cell an {@code into_cell} walk must end. */
-    private static final double CELL_CENTRE_TOLERANCE = 0.3;
+    /** How near its cell's centre an {@code into_cell} walk ends: within 0.2 the body is wholly in the cell (cq-886). */
+    private static final double CELL_CENTRE_TOLERANCE = 0.18, RUNG_CENTRE_TOLERANCE = 0.3;
     private int stuckTicks = 0;
     /** ADR-037: last tick an alive entity (ADR-033) blocked the heading; distinguishes congestion from terrain. */
     private long lastEntityBlockedTick = Long.MIN_VALUE;
@@ -1676,7 +1676,7 @@ public class AgentNavigator {
             return horizontalDist <= (double) this.arrivalTolerance;
         }
         return Mth.floor(pos.x) == Mth.floor(this.targetCoords.x) && Mth.floor(pos.z) == Mth.floor(this.targetCoords.z)
-                && horizontalDist <= CELL_CENTRE_TOLERANCE;
+                && horizontalDist <= (agent != null && agent.onClimbable() ? RUNG_CENTRE_TOLERANCE : CELL_CENTRE_TOLERANCE);
     }
 
     private void finishArrival() {

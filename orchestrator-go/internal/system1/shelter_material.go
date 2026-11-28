@@ -99,7 +99,8 @@ func (l *shelterLocal) approach(pos *civquestv1.Vec3, voxel *civquestv1.BlockPos
 // isPlacementFailure reports a receipt reason that speaks of a block not placed.
 func isPlacementFailure(reason string) bool {
 	r := strings.ToLower(reason)
-	return strings.HasPrefix(r, "place target") || strings.Contains(r, "matching block item") ||
+	return strings.HasPrefix(r, "place target") || strings.Contains(r, "stands in the place target") ||
+		strings.Contains(r, "matching block item") ||
 		strings.Contains(r, "solid support") || strings.Contains(r, "interact_block")
 }
 

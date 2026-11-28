@@ -452,7 +452,7 @@ func evaluateDuskNightOutpostShelterLocked(
 				lightPos = cells[(prog.LightTries-1)%len(cells)]
 			}
 			prog.LightTries++
-			if isWaterAt(frame, lightPos) {
+			if isWaterAt(frame, lightPos) || blueprints.BodyOverlaps(pos, lightPos) {
 				return nil // try the next cell
 			}
 			if prog.Pos == nil {

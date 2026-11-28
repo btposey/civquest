@@ -381,6 +381,24 @@ func FrontierCabinSpec() *BlueprintSpec {
 	}
 }
 
+// The agent's body, as the mod judges a placement: 0.6 wide (and a hair, the position being
+// a frame old) and 1.8 tall.
+const (
+	bodyHalfWidth = 0.31
+	bodyHeight    = 1.8
+)
+
+// BodyOverlaps reports that the body standing at pos takes up part of the cell. The mod refuses
+// to set a block with a body there, and a body at a cell's edge overlaps its neighbours.
+func BodyOverlaps(pos *civquestv1.Vec3, cell *civquestv1.BlockPosProto) bool {
+	if pos == nil || cell == nil {
+		return false
+	}
+	over := func(at, half float64, c int32) bool { return at-half < float64(c)+1 && at+half > float64(c) }
+	return over(pos.X, bodyHalfWidth, cell.X) && over(pos.Z, bodyHalfWidth, cell.Z) &&
+		pos.Y < float64(cell.Y)+1 && pos.Y+bodyHeight > float64(cell.Y)
+}
+
 // IsCollidingWithVoxel reports whether the agent's position is within 1.0 block horizontally
 // and vertically of targetVoxel, indicating that placing a block at targetVoxel would collide
 // with or entomb the agent.
@@ -392,7 +410,7 @@ func IsCollidingWithVoxel(pos *civquestv1.Vec3, targetVoxel *civquestv1.BlockPos
 	targetCenterZ := float64(targetVoxel.Z) + 0.5
 	hDist := math.Hypot(pos.X-targetCenterX, pos.Z-targetCenterZ)
 	vDist := math.Abs(pos.Y - float64(targetVoxel.Y))
-	return hDist <= 1.0 && vDist <= 1.0
+	return hDist <= 1.0 && vDist <= 1.0 || BodyOverlaps(pos, targetVoxel)
 }
 
 // CabinStepBackMinDist is the shortest step back worth sending: past the arrival tolerance of 1

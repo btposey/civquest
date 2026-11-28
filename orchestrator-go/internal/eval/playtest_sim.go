@@ -71,6 +71,9 @@ type PlaytestSimConfig struct {
 	HidePlaced bool
 }
 
+// simIntoCellTolerance is the mod's: how near the centre an into_cell walk ends.
+const simIntoCellTolerance = 0.18
+
 // SimVec is a plain position (proto Vec3 carries a lock and cannot be copied freely).
 type SimVec struct{ X, Y, Z float64 }
 
@@ -147,14 +150,16 @@ type PlaytestSim struct {
 	navTarget     *civquestv1.Vec3
 	navSpeed      float64
 	navTol        float64
+	navIntoCell   bool
 	navState      civquestv1.NavigationState
 	pendingDmg    *civquestv1.DamageEvent
 	pendingSurvey bool
 	// refused is the failure report of a break the mod would not start, due next frame.
 	refused *civquestv1.IntentReceipt
 	batch   int64
-	// placeRefused marks the intent just applied as a placement refused (RefusePlacing).
-	placeRefused bool
+	// placeRefused is why the intent just applied had its placement refused, "" if it did not.
+	placeRefused string
+	bodyRefusals int
 
 	Zombies []*SimZombie
 	// faunaState holds sheep, fish, drops and the fishing line (playtest_sim_fauna.go).
@@ -617,11 +622,11 @@ func (s *PlaytestSim) Step() SimStep {
 				Status:        civquestv1.IntentReceipt_RECEIPT_STATUS_FAILED,
 				FailureReason: "HARVEST_BREAK failed (unbreakable, fluid, or out of reach)"}
 		}
-		if s.placeRefused {
-			s.placeRefused = false
+		if why := s.placeRefused; why != "" {
+			s.placeRefused = ""
 			s.refused = &civquestv1.IntentReceipt{BatchId: s.batch, FrameId: fi.Frame,
 				Status:        civquestv1.IntentReceipt_RECEIPT_STATUS_FAILED,
-				FailureReason: "place target cell is occupied"}
+				FailureReason: why}
 		}
 	}
 	s.Steps = append(s.Steps, rec)
@@ -679,6 +684,9 @@ func (s *PlaytestSim) advanceBody(dt int64) {
 	arrive := dist
 	if s.navTarget.Y > 0 {
 		arrive = math.Sqrt(dist*dist + (s.navTarget.Y-s.Pos.Y)*(s.navTarget.Y-s.Pos.Y))
+	}
+	if s.navIntoCell && math.Abs(s.navTarget.Y-s.Pos.Y) <= 1.5 {
+		arrive = dist
 	}
 	if arrive <= s.navTol || dist <= 1e-6 {
 		s.navTarget = nil
@@ -795,6 +803,10 @@ func (s *PlaytestSim) applyIntent(in *civquestv1.AgentIntent) {
 			tol = 1.5
 		}
 		s.navTol = math.Max(tol*0.5, math.Min(tol, 0.75))
+		s.navIntoCell = n.IntoCell
+		if n.IntoCell {
+			s.navTol = simIntoCellTolerance
+		}
 		s.navState = civquestv1.NavigationState_NAVIGATION_STATE_PATHING
 	case in.GetAttack() != nil:
 		a := in.GetAttack()
@@ -806,7 +818,7 @@ func (s *PlaytestSim) applyIntent(in *civquestv1.AgentIntent) {
 				d := math.Max(math.Hypot(dx, dz), 0.1)
 				s.navTarget = &civquestv1.Vec3{X: s.Pos.X + dx/d*12, Y: s.Pos.Y, Z: s.Pos.Z + dz/d*12}
 				s.navSpeed = simWalkPerTick * 1.3
-				s.navTol = 1
+				s.navTol, s.navIntoCell = 1, false
 				s.navState = civquestv1.NavigationState_NAVIGATION_STATE_PATHING
 			}
 			return
@@ -918,7 +930,7 @@ func (s *PlaytestSim) applyInteract(ib *civquestv1.InteractBlockIntent) {
 			item = "minecraft:oak_planks"
 		}
 		if s.cfg.RefusePlacing {
-			s.placeRefused = true
+			s.placeRefused = "place target cell is occupied"
 			return
 		}
 		s.placeBlock(k, item)
@@ -943,6 +955,13 @@ func (s *PlaytestSim) placeBlock(k BlockPosKey, item string) {
 	if !s.withinReach(k, simBlockReach+1.5) {
 		return
 	}
+	// As the mod does: nothing with a body is set where the agent's own body is.
+	hasBody := isSimSolid(item) || strings.Contains(item, "campfire")
+	if hasBody && !strings.HasSuffix(item, "ladder") && (s.bodyIn(k) || door && s.bodyIn(above)) {
+		s.placeRefused = simBodyRefusal
+		s.bodyRefusals++
+		return
+	}
 	if !s.RemoveItem(item, 1) {
 		return
 	}
@@ -955,6 +974,17 @@ func (s *PlaytestSim) placeBlock(k BlockPosKey, item string) {
 	}
 	s.Placed = append(s.Placed, k)
 }
+
+const simBodyRefusal = "someone stands in the place target"
+
+// bodyIn mirrors the mod's test of the agent's 0.6 by 1.8 box against a block's cell.
+func (s *PlaytestSim) bodyIn(k BlockPosKey) bool {
+	over := func(lo, hi float64, c int32) bool { return lo < float64(c)+1 && hi > float64(c) }
+	return over(s.Pos.X-0.3, s.Pos.X+0.3, k.X) && over(s.Pos.Y, s.Pos.Y+1.8, k.Y) && over(s.Pos.Z-0.3, s.Pos.Z+0.3, k.Z)
+}
+
+// BodyRefusals counts the placements refused because the agent stood in the target.
+func (s *PlaytestSim) BodyRefusals() int { return s.bodyRefusals }
 
 // applyCraft executes a craft intent against VanillaRecipeNodes: every ingredient slot must be
 // satisfiable from the inventory, and 3x3 recipes need a crafting table within 4 cells.

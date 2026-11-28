@@ -60,6 +60,16 @@ func (o openingView) any(s openingStands) bool {
 	return false
 }
 
+// collides reports that the body is too near a cell of the opening to hang its fitting.
+func (o openingView) collides(pos *civquestv1.Vec3) bool {
+	for _, c := range o.Cells {
+		if blueprints.IsCollidingWithVoxel(pos, c.At) {
+			return true
+		}
+	}
+	return false
+}
+
 // lookAtOpenings diffs the frame against the template at site, the doorway first.
 func lookAtOpenings(frame *civquestv1.TelemetryFrame, pos *civquestv1.Vec3, site *civquestv1.BlockPosProto) []openingView {
 	var out []openingView
@@ -108,12 +118,36 @@ func cabinDoorstep(site *civquestv1.BlockPosProto) *civquestv1.Vec3 {
 	return &civquestv1.Vec3{X: float64(site.X) + 0.5, Y: float64(site.Y), Z: float64(site.Z+doorstepOut) + 0.5}
 }
 
-// tendMark is an ask about an opening that failed: it is not made again until what it depends on
-// has changed, the time of day for a block and the timber held for a craft.
+// tendMark is the asks that failed: none is made again until what it depends on has changed,
+// the time of day for a block and the timber held for a craft.
 type tendMark struct {
-	Cell       lightPos3
+	// Cells holds every cell that failed (the doorway's two and the windows), not just the last,
+	// or two refused cells are asked about in turn for ever.
+	Cells      [4]lightPos3
 	Sheltering bool
 	Timber     int32 // one more than the timber held when a craft failed, 0 none
+}
+
+func (m tendMark) has(at *civquestv1.BlockPosProto, sheltering bool) bool {
+	cell := lightSite(at)
+	for _, c := range m.Cells {
+		if c == cell && c.Set && m.Sheltering == sheltering {
+			return true
+		}
+	}
+	return false
+}
+
+// add marks a cell, dropping the oldest when full and all of them when the time of day turned.
+func (m *tendMark) add(at *civquestv1.BlockPosProto, sheltering bool) {
+	if m.Sheltering != sheltering {
+		m.Cells, m.Sheltering = [4]lightPos3{}, sheltering
+	}
+	if m.has(at, sheltering) {
+		return
+	}
+	copy(m.Cells[1:], m.Cells[:])
+	m.Cells[0] = lightSite(at)
 }
 
 // cabinTend is the Shelter frame's work on the openings.
@@ -141,8 +175,9 @@ type tendMove struct {
 	Mark   *civquestv1.BlockPosProto
 	Rest   string
 	// Pitch starts a temporary shelter there and Forget ends one (shelter_bivouac.go).
-	Pitch  lightPos3
-	Forget bool
+	// Abandoned goes with Forget: the shelter could not be built.
+	Pitch             lightPos3
+	Forget, Abandoned bool
 }
 
 func (m tendMove) none() bool {
@@ -181,7 +216,7 @@ func (lw *fsmWorld) shelterMoveLocked(t cabinTend) tendMove {
 		block = cabinBlock(blueprints.BlockOakPlanks, frame.Status.Inventory, inv.placeableBlockID)
 	}
 	failed := func(at *civquestv1.BlockPosProto) bool {
-		return t.Failed.Cell == lightSite(at) && t.Failed.Sheltering == sheltering
+		return t.Failed.has(at, sheltering)
 	}
 	reach := func(at *civquestv1.BlockPosProto) bool { return withinReachOf(pos, at, tendReach) }
 
@@ -209,7 +244,7 @@ func (lw *fsmWorld) shelterMoveLocked(t cabinTend) tendMove {
 				continue
 			}
 			switch {
-			case have && !o.any(standsTemporary) && !o.any(standsUnseen):
+			case have && !o.any(standsTemporary) && !o.any(standsUnseen) && !failed(o.Cells[0].At) && !o.collides(pos):
 				return tendMove{Place: o.Cells[0].At, Block: fill, Door: isDoor}
 			case !have && block != "" && (!isDoor || keepIn && inside):
 				return tendMove{Place: c.At, Block: block, Door: isDoor}
@@ -304,6 +339,9 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 		l.Bivouac, l.Tend = m.Pitch, cabinTend{Failed: l.Tend.Failed}
 		return nil, true, true
 	case m.Forget:
+		if m.Abandoned {
+			l.Unpitched = l.Bivouac
+		}
 		l.Bivouac, l.Tend = lightPos3{}, cabinTend{}
 		return nil, true, true
 	}
@@ -343,7 +381,7 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 		t.Walks++
 		if t.Walks >= tendAsks {
 			// No way in or to a view of the doorway was found: leave it until the day turns.
-			t.Failed.Cell, t.Failed.Sheltering = lightSite(m.Mark), lw.sheltering()
+			t.Failed.add(m.Mark, lw.sheltering())
 		}
 		return send(stepInto(lw.agentID(), m.Walk)), false, true
 	default:
@@ -364,7 +402,7 @@ func (lw *fsmWorld) tendShelter(l *shelterLocal) (intents []*civquestv1.AgentInt
 				// Never given up, or the agent is shut in: ask again from the middle of the room.
 				return send(stepInto(lw.agentID(), m.Centre)), false, true
 			}
-			t.Failed.Cell, t.Failed.Sheltering = lightSite(at), lw.sheltering()
+			t.Failed.add(at, lw.sheltering())
 		}
 		return send(&civquestv1.AgentIntent{AgentId: lw.agentID(), Action: &civquestv1.AgentIntent_InteractBlock{
 			InteractBlock: &civquestv1.InteractBlockIntent{Pos: at, InteractionType: kind, BlockOrItemId: m.Block},

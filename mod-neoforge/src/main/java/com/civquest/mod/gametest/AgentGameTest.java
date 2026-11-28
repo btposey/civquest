@@ -162,6 +162,52 @@ public class AgentGameTest {
         helper.succeed();
     }
 
+    // cq-886: a body at its cell's edge overlaps the next cell, where nothing can be placed; after a
+    // walk into its own cell it is wholly inside it and every neighbour takes a block.
+    @GameTest(template = "empty3x3x3")
+    public static void testIntoCellClearsTheNeighbouringCells(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        AgentEntityManager manager = new AgentEntityManager();
+        stoneFloor(helper, -3, 3, CENTRE_ARENA_Y);
+        BlockPos rel = new BlockPos(0, CENTRE_ARENA_Y + 1, 0);
+        AgentEntity agent = spawnCoverageAgent(helper, manager, "agent-gt-centre", rel);
+        agent.getInventory().add(new ItemStack(Items.COBBLESTONE, 8));
+        BlockPos home = helper.absolutePos(rel);
+        agent.setPos(home.getX() + 0.95, home.getY(), home.getZ() + 0.9);
+        Consumer<BlockPos> place = at -> {
+            BlockPos to = helper.absolutePos(at);
+            manager.handleIntent(server, AgentIntent.newBuilder().setAgentId("agent-gt-centre")
+                    .setInteractBlock(InteractBlockIntent.newBuilder()
+                            .setPos(BlockPosProto.newBuilder().setX(to.getX()).setY(to.getY()).setZ(to.getZ()))
+                            .setInteractionType(InteractBlockIntent.InteractionType.PLACE_BLOCK)
+                            .setBlockOrItemId("minecraft:cobblestone"))
+                    .build()).join();
+            for (int t = 0; t < 10; t++) {
+                agent.tick();
+            }
+        };
+        place.accept(rel.east());
+        helper.assertBlockPresent(Blocks.AIR, rel.east());
+
+        manager.handleIntent(server, AgentIntent.newBuilder().setAgentId("agent-gt-centre")
+                .setNavigate(com.civquest.mod.grpc.v1.NavigateIntent.newBuilder()
+                        .setTarget(Vec3.newBuilder().setX(home.getX() + 0.5).setY(home.getY()).setZ(home.getZ() + 0.5))
+                        .setSpeedMultiplier(1.0f)
+                        .setArrivalTolerance(1)
+                        .setIntoCell(true))
+                .build()).join();
+        for (int t = 0; t < 200; t++) {
+            agent.tick();
+        }
+        for (BlockPos side : new BlockPos[] {rel.east(), rel.west(), rel.north(), rel.south()}) {
+            place.accept(side);
+            helper.assertTrue(helper.getLevel().getBlockState(helper.absolutePos(side)).is(Blocks.COBBLESTONE),
+                    "no block set at " + side + " from " + agent.position());
+        }
+        manager.despawnAgent(server, "agent-gt-centre").join();
+        helper.succeed();
+    }
+
     // cq-xce: a trunk is felled bottom to top, the bottom two logs from beside it and the rest from
     // underneath; only the leaves in the way of the walk are broken.
     @GameTest(template = "empty3x3x3")
@@ -1900,6 +1946,7 @@ public class AgentGameTest {
     private static final int FELL_ARENA_Y = 145;
     private static final int GROUND_ARENA_Y = 165;
     private static final int TRENCH_ARENA_Y = 185;
+    private static final int CENTRE_ARENA_Y = 205;
     private static final int CAMPFIRE_ARENA_Y = 60;
     private static final int IDLE_POOL_ARENA_Y = 70;
     private static final int SURFACE_POOL_ARENA_Y = 80;

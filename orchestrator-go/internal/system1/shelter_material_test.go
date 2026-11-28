@@ -26,3 +26,13 @@ func TestShelterApproachWaitsForEachWalk(t *testing.T) {
 		t.Error("the next block starts its own walks")
 	}
 }
+
+// cq-886: the mod's refusal for a body in the target steps the build back like any other.
+func TestCabin_ABodyInTheTargetIsARefusedPlacement(t *testing.T) {
+	l := shelterLocal{BuildIndex: 5, Pending: 5}
+	got := l.onReceipt(&civquestv1.IntentReceipt{Status: civquestv1.IntentReceipt_RECEIPT_STATUS_FAILED,
+		FailureReason: "someone stands in the place target"})
+	if got.BuildIndex != 4 {
+		t.Errorf("build index %d, want the refused block again", got.BuildIndex)
+	}
+}

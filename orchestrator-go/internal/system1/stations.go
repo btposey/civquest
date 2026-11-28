@@ -9,6 +9,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
 	"github.com/btposey/civquest/orchestrator-go/internal/db"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 )
@@ -147,6 +148,15 @@ func selectAdjacentCraftingTablePos(frame *civquestv1.TelemetryFrame, pos *civqu
 		&civquestv1.BlockPosProto{X: cx, Y: cy, Z: cz - 1},
 	)
 
+	// Nothing with a body goes where the body is: one at a cell's edge overlaps the next one.
+	// At most one neighbour along each axis, so some cell is always left.
+	clear := candidates[:0]
+	for _, c := range candidates {
+		if !blueprints.BodyOverlaps(pos, c) {
+			clear = append(clear, c)
+		}
+	}
+	candidates = clear
 	for _, c := range candidates {
 		if isEmptyPlacementBlock(frame, c.X, c.Y, c.Z) {
 			return c
@@ -168,9 +178,9 @@ func placementCells(frame *civquestv1.TelemetryFrame, pos *civquestv1.Vec3) []*c
 	for _, d := range [][3]int32{{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 1}, {-1, 0, -1}, {1, 0, -1}, {-1, 0, 1},
 		{1, 1, 0}, {-1, 1, 0}, {0, 1, 1}, {0, 1, -1}} {
 		c := [3]int32{cx + d[0], cy + d[1], cz + d[2]}
-		if !seen[c] {
+		if p := (&civquestv1.BlockPosProto{X: c[0], Y: c[1], Z: c[2]}); !seen[c] && !blueprints.BodyOverlaps(pos, p) {
 			seen[c] = true
-			out = append(out, &civquestv1.BlockPosProto{X: c[0], Y: c[1], Z: c[2]})
+			out = append(out, p)
 		}
 	}
 	return out

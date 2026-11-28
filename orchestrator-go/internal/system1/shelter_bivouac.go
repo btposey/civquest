@@ -8,6 +8,7 @@ package system1
 import (
 	"math"
 
+	"github.com/btposey/civquest/orchestrator-go/internal/blueprints"
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
 )
 
@@ -48,15 +49,20 @@ func (s *AgentState) farFromHomeLocked(pos *civquestv1.Vec3) bool {
 }
 
 // bivouacMoveLocked is the next thing to do about a temporary shelter; ok is false when none is
-// called for here. state.mu held.
+// called for here. A shelter that cannot be built (a cell refused for all its asks, the centre
+// or the shelter not walked into, blocks run out) is left and none is pitched by it: the owner
+// goes on to other things. state.mu held.
 func (lw *fsmWorld) bivouacMoveLocked(t cabinTend, sheltering bool) (tendMove, bool) {
 	s, frame, pos := lw.ctx.State, lw.Frame(), lw.pos()
 	site := s.construction.site.Bivouac
 	inv := inspectBootstrapInventory(frame.Status.Inventory)
-	here := site.Set && math.Hypot(pos.X-float64(site.X)-0.5, pos.Z-float64(site.Z)-0.5) <= tendRange &&
-		math.Abs(pos.Y-float64(site.Y)) <= 4
-	if !here {
-		if !sheltering || frame.Status.GetIsInWater() || inv.buildingBlockCount < bivouacBlocks || !s.farFromHomeLocked(pos) {
+	near := func(at lightPos3) bool {
+		return at.Set && math.Hypot(pos.X-float64(at.X)-0.5, pos.Z-float64(at.Z)-0.5) <= tendRange &&
+			math.Abs(pos.Y-float64(at.Y)) <= 4
+	}
+	if !near(site) {
+		if !sheltering || frame.Status.GetIsInWater() || inv.buildingBlockCount < bivouacBlocks ||
+			near(s.construction.site.Unpitched) || !s.farFromHomeLocked(pos) {
 			return tendMove{}, false
 		}
 		c := ladderCell(pos)
@@ -73,33 +79,51 @@ func (lw *fsmWorld) bivouacMoveLocked(t cabinTend, sheltering bool) (tendMove, b
 	}
 	centre := &civquestv1.Vec3{X: float64(site.X) + 0.5, Y: float64(site.Y), Z: float64(site.Z) + 0.5}
 	move := tendMove{Centre: centre, Door: true, Rest: "sheltering in a temporary shelter until morning"}
-	if !sheltering {
+	// leave opens the doorway from within reach, then forgets the shelter.
+	leave := func(abandoned bool) (tendMove, bool) {
 		for i := bivouacBlocks - 1; i >= bivouacDoor; i-- {
-			if b := stands(i); b != nil {
+			if b := stands(i); b != nil && withinReachOf(pos, b.Pos, tendReach) {
 				move.Break, move.Block = b.Pos, b.BlockId
 				return move, true
 			}
 		}
-		return tendMove{Forget: true}, true
+		return tendMove{Forget: true, Abandoned: abandoned}, true
+	}
+	if !sheltering {
+		return leave(false)
+	}
+	missing := -1
+	for i := range bivouacShape {
+		if stands(i) != nil {
+			continue
+		}
+		if t.Failed.has(bivouacCell(site, i), sheltering) {
+			return leave(true)
+		}
+		if missing < 0 {
+			missing = i
+		}
 	}
 	if !inBivouac(pos, site) {
 		if t.Walks >= tendAsks {
-			return tendMove{Forget: true}, true // no way back into it
+			return tendMove{Forget: true, Abandoned: true}, true // no way back into it
 		}
 		move.Walk, move.Mark = centre, bivouacCell(site, bivouacDoor)
 		return move, true
 	}
-	if inv.buildingBlockCount > 0 {
-		for i := range bivouacShape {
-			at := bivouacCell(site, i)
-			if stands(i) != nil || t.Failed.Cell == lightSite(at) && t.Failed.Sheltering == sheltering {
-				continue
-			}
-			move.Place, move.Door = at, i >= bivouacDoor
-			move.Block = cabinBlock(inv.placeableBlockID, frame.Status.Inventory, inv.placeableBlockID)
-			return move, true
-		}
+	if missing < 0 {
+		move.Hold = true
+		return move, true
 	}
-	move.Hold = true
+	if inv.buildingBlockCount <= 0 {
+		return leave(true)
+	}
+	at := bivouacCell(site, missing)
+	if blueprints.BodyOverlaps(pos, at) {
+		move.Walk, move.Mark = centre, at // off centre the body is in the wall's cell
+		return move, true
+	}
+	move.Place, move.Door = at, missing >= bivouacDoor
+	move.Block = cabinBlock(inv.placeableBlockID, frame.Status.Inventory, inv.placeableBlockID)
 	return move, true
 }

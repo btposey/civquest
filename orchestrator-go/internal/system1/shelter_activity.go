@@ -48,6 +48,8 @@ type shelterLocal struct {
 	// Rejected are the plots passed over (shelter_site.go) and Bivouac the temporary shelter.
 	Rejected rejectedPlots
 	Bivouac  lightPos3
+	// Unpitched is the last temporary shelter that could not be built: none is pitched by it.
+	Unpitched lightPos3
 	// Rest is why the frame is resting this step, "" when it is not (rest.go); QuietSince is
 	// the tick the frame last fell quiet (0 while it is asking for things).
 	Rest       string
@@ -111,8 +113,9 @@ type siteMemory struct {
 	Lights shelterLights
 	Tend   tendMark // an ask about the openings that failed
 	// Rejected and Bivouac: shelter_site.go, shelter_bivouac.go.
-	Rejected rejectedPlots
-	Bivouac  lightPos3
+	Rejected  rejectedPlots
+	Bivouac   lightPos3
+	Unpitched lightPos3
 }
 
 // shelterLights counts the light placements that have not shown up at the cabin site At. It
@@ -157,7 +160,7 @@ func seedShelterLocalLocked(s *AgentState) shelterLocal {
 
 // withSite adds what the store remembers about the cabin site: lights and openings.
 func (l shelterLocal) withSite(v siteMemory) shelterLocal {
-	l.Tend.Failed, l.Rejected, l.Bivouac = v.Tend, v.Rejected, v.Bivouac
+	l.Tend.Failed, l.Rejected, l.Bivouac, l.Unpitched = v.Tend, v.Rejected, v.Bivouac, v.Unpitched
 	if v.Lights.At == lightSite(l.Pos) {
 		l.LightTries = v.Lights.Tries
 	}
@@ -166,7 +169,7 @@ func (l shelterLocal) withSite(v siteMemory) shelterLocal {
 
 func (l shelterLocal) storeWrite() htpda.StoreWrite {
 	return shelterStore{Pos: l.Pos, Built: l.BuildIndex, Site: siteMemory{Lights: shelterLights{At: lightSite(l.Pos), Tries: l.LightTries}, Tend: l.Tend.Failed,
-		Rejected: l.Rejected, Bivouac: l.Bivouac}}
+		Rejected: l.Rejected, Bivouac: l.Bivouac, Unpitched: l.Unpitched}}
 }
 
 // applyShelterStore applies a Shelter frame's Store effect to the durable store.
