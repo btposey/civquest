@@ -148,6 +148,7 @@ type PlaytestSim struct {
 
 	inventory     []*civquestv1.ItemStackProto
 	navTarget     *civquestv1.Vec3
+	toAir         bool // swimming to air (playtest_sim_air.go)
 	navSpeed      float64
 	navTol        float64
 	navIntoCell   bool
@@ -536,6 +537,7 @@ func (s *PlaytestSim) buildFrame() *civquestv1.TelemetryFrame {
 			MaxAirSupply:    simMaxAir,
 			NavigationState: s.navState,
 			Inventory:       inv,
+			AirBlocker:      s.airBlocker(),
 		},
 		InterestingBlocks: s.frameBlocks(),
 		LastDamageTaken:   s.pendingDmg,
@@ -672,6 +674,10 @@ func (s *PlaytestSim) advanceBody(dt int64) {
 		s.hungerAcc = 0
 		s.Food--
 	}
+	if s.toAir {
+		s.swimToAir(dt)
+		return
+	}
 	if s.navTarget == nil {
 		if s.navState == civquestv1.NavigationState_NAVIGATION_STATE_ARRIVED {
 			s.navState = civquestv1.NavigationState_NAVIGATION_STATE_IDLE
@@ -788,6 +794,10 @@ func (s *PlaytestSim) applyIntent(in *civquestv1.AgentIntent) {
 	switch {
 	case in.GetNavigate() != nil:
 		n := in.GetNavigate()
+		if s.toAir = n.ToAir; n.ToAir {
+			s.navTarget, s.navState = nil, civquestv1.NavigationState_NAVIGATION_STATE_PATHING
+			return
+		}
 		if n.Target == nil {
 			return
 		}

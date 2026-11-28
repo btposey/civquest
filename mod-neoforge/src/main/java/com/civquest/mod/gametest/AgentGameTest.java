@@ -2178,6 +2178,112 @@ public class AgentGameTest {
         helper.succeed();
     }
 
+    private static final int FLOODED_SHAFT_ARENA_Y = 220;
+    private static final int FLOODED_SEALED_ARENA_Y = 240;
+
+    /** Solid stone around a flooded chamber, two high under a stone ceiling, x -1..3, z -1..1. */
+    private static void floodedChamber(GameTestHelper helper, int y) {
+        for (int x = -3; x <= 5; x++) {
+            for (int z = -3; z <= 3; z++) {
+                for (int dy = 0; dy <= 8; dy++) {
+                    boolean water = x >= -1 && x <= 3 && Math.abs(z) <= 1 && dy >= 1 && dy <= 2;
+                    helper.setBlock(new BlockPos(x, y + dy, z),
+                            water ? Blocks.WATER : dy <= 6 ? Blocks.STONE : Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    private static AgentEntity submergedInChamber(GameTestHelper helper, AgentEntityManager manager, String id, int y) {
+        AgentEntity agent = spawnCoverageAgent(helper, manager, id, new BlockPos(-1, y + 1, 0));
+        BlockPos in = helper.absolutePos(new BlockPos(-1, y + 1, 0));
+        agent.moveTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
+        agent.setDeltaMovement(0.0, 0.0, 0.0);
+        return agent;
+    }
+
+    private static void swimToAirByIntent(AgentEntityManager manager, MinecraftServer server, String id) {
+        manager.handleIntent(server, AgentIntent.newBuilder().setAgentId(id)
+                .setNavigate(com.civquest.mod.grpc.v1.NavigateIntent.newBuilder().setToAir(true).setSprint(true))
+                .build()).join();
+    }
+
+    /** Ticks until the eyes are out of the water, unhurt, then on while idle. */
+    private static void assertGetsAirAndKeepsIt(GameTestHelper helper, AgentEntity agent, int within) {
+        float full = agent.getHealth();
+        int t = 0;
+        while (t < within && agent.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
+            agent.tick();
+            t++;
+        }
+        helper.assertTrue(!agent.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) && agent.getHealth() >= full,
+                "No air within " + within + " ticks: at " + agent.position() + " air=" + agent.getAirSupply()
+                        + " health=" + agent.getHealth() + " navigation=" + agent.getNavigator().getNavigationState());
+        for (int i = 0; i < 400; i++) {
+            agent.tick();
+            helper.assertTrue(agent.getHealth() >= full, "Drowning again at " + agent.position() + " air=" + agent.getAirSupply());
+        }
+    }
+
+    // cq-cly: an agent under a ceiling swims sideways to where the water leads up to air.
+    @GameTest(template = "empty3x3x3")
+    public static void testSwimsToAirRoundACeiling(GameTestHelper helper) {
+        AgentEntityManager manager = new AgentEntityManager();
+        int y = FLOODED_SHAFT_ARENA_Y;
+        floodedChamber(helper, y);
+        for (int dy = 3; dy <= 6; dy++) {
+            helper.setBlock(new BlockPos(3, y + dy, 0), dy <= 5 ? Blocks.WATER : Blocks.AIR);
+        }
+        AgentEntity agent = submergedInChamber(helper, manager, "agent-gt-airway", y);
+        for (int t = 0; t < 3; t++) {
+            agent.tick(); // the submerged flag trails the water by a tick
+        }
+        TelemetryFrame frame = new SensoryFrustumCollector().collectFrame(agent, null, null);
+        helper.assertTrue(frame.getStatus().getSubmerged() && !frame.getStatus().hasAirBlocker(), "Open water leads to air: no block is in the way");
+        swimToAirByIntent(manager, helper.getLevel().getServer(), "agent-gt-airway");
+        assertGetsAirAndKeepsIt(helper, agent, 200);
+        manager.despawnAgent(helper.getLevel().getServer(), "agent-gt-airway").join();
+        helper.succeed();
+    }
+
+    // cq-cly: sealed in with water, the block in the way of the air is reported, and breaking it
+    // from under water opens the way in time.
+    @GameTest(template = "empty3x3x3", timeoutTicks = 200)
+    public static void testBreaksOutThroughAFloodedCeiling(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        AgentEntityManager manager = new AgentEntityManager();
+        int y = FLOODED_SEALED_ARENA_Y;
+        floodedChamber(helper, y);
+        BlockPos lid = new BlockPos(0, y + 3, 0);
+        helper.setBlock(lid.above(), Blocks.AIR);
+        helper.setBlock(lid.above(2), Blocks.AIR);
+        AgentEntity agent = submergedInChamber(helper, manager, "agent-gt-airbreak", y);
+        agent.getInventory().add(new ItemStack(Items.STONE_PICKAXE));
+        for (int t = 0; t < 3; t++) {
+            agent.tick(); // the submerged flag trails the water by a tick
+        }
+        TelemetryFrame frame = new SensoryFrustumCollector().collectFrame(agent, null, null);
+        BlockPos abs = helper.absolutePos(lid);
+        BlockPosProto want = BlockPosProto.newBuilder().setX(abs.getX()).setY(abs.getY()).setZ(abs.getZ()).build();
+        helper.assertTrue(frame.getStatus().getAirBlocker().equals(want),
+                "The ceiling block under the air must be reported, got " + frame.getStatus().getAirBlocker() + " want " + want);
+        float full = agent.getHealth();
+        manager.handleIntent(server, AgentIntent.newBuilder().setAgentId("agent-gt-airbreak")
+                .setInteractBlock(InteractBlockIntent.newBuilder().setPos(want)
+                        .setInteractionType(InteractBlockIntent.InteractionType.HARVEST_BREAK))
+                .build()).join();
+        for (int t = 0; t < 420 && !helper.getBlockState(lid).isAir() && !helper.getBlockState(lid).getFluidState().isSource(); t++) {
+            agent.tick();
+        }
+        helper.assertTrue(!helper.getBlockState(lid).is(Blocks.STONE) && agent.getHealth() >= full,
+                "The ceiling block must be broken in time: " + helper.getBlockState(lid) + " air=" + agent.getAirSupply()
+                        + " health=" + agent.getHealth() + " at " + agent.position());
+        swimToAirByIntent(manager, server, "agent-gt-airbreak");
+        assertGetsAirAndKeepsIt(helper, agent, 100);
+        manager.despawnAgent(server, "agent-gt-airbreak").join();
+        helper.succeed();
+    }
+
     // cq-6l3.5: walks that cross a lit campfire must go round it without ever touching it.
     @GameTest(template = "empty3x3x3")
     public static void testMotionWalksRoundCampfire(GameTestHelper helper) {

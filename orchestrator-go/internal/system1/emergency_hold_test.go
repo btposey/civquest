@@ -1,6 +1,10 @@
 package system1
 
-import "testing"
+import (
+	"testing"
+
+	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
+)
 
 func holdCtx(tick int64, opts ...fo) *FSMContext {
 	f := rf(tick, 3000, opts...)
@@ -19,7 +23,9 @@ func TestEmergencyResolved_Drowning(t *testing.T) {
 		want bool
 	}{
 		{"still submerged", []fo{withWater(true, true, 290)}, false},
-		{"surface swimming, air full", []fo{withWater(true, false, 300)}, false},
+		{"surface swimming, air full, land known", []fo{withWater(true, false, 300), withBlocks(blk(6, 64, 0, "minecraft:sand"))}, false},
+		{"surface swimming, air full, no land known", []fo{withWater(true, false, 300)}, true},
+		{"surface swimming, air 60%, no land known", []fo{withWater(true, false, 180)}, false},
 		{"dry but air 60%", []fo{withWater(false, false, 180)}, false},
 		{"dry, air 80%", []fo{withWater(false, false, 240)}, true},
 	} {
@@ -28,6 +34,51 @@ func TestEmergencyResolved_Drowning(t *testing.T) {
 		e.observe(ctx, 200)
 		if got := e.resolved(ctx, 200); got != tc.want {
 			t.Errorf("%s: resolved=%v want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A head in air with land in view: the walk ashore is tried for shoreTicks, then the
+// emergency ends whether or not it got there (cq-cly).
+func TestEmergencyResolved_WayAshoreIsBounded(t *testing.T) {
+	land := withBlocks(blk(6, 64, 0, "minecraft:sand"))
+	el := emergencyLocal{Drowning: true}
+	if in := el.drownIntent(holdCtx(100, land, withWater(true, false, 300)), 100); in.GetNavigate().GetTarget() == nil {
+		t.Fatalf("no walk ashore: %v", in)
+	}
+	for tick, want := range map[int64]bool{99 + shoreTicks: false, 100 + shoreTicks: true} {
+		c := holdCtx(tick, land, withWater(true, false, 300))
+		e := el
+		e.observe(c, tick)
+		if got := e.resolved(c, tick); got != want {
+			t.Errorf("tick %d: resolved=%v want %v", tick, got, want)
+		}
+	}
+}
+
+// The block in the way of the air is broken from within reach, and left when its break has been
+// given up: the swim is asked for instead (cq-cly).
+func TestDrownIntent_BreaksTheBlockInTheWay(t *testing.T) {
+	blocked := func(at *civquestv1.BlockPosProto) fo {
+		return func(f *civquestv1.TelemetryFrame) { f.Status.AirBlocker = at }
+	}
+	near := &civquestv1.BlockPosProto{X: 0, Y: 66, Z: 0}
+	el := emergencyLocal{Drowning: true}
+	ctx := holdCtx(100, withWater(true, true, 100), blocked(near))
+	if in := el.drownIntent(ctx, 100); in.GetInteractBlock().GetInteractionType() != civquestv1.InteractBlockIntent_HARVEST_BREAK {
+		t.Fatalf("in reach: %v, want it broken", in)
+	}
+	if in := el.drownIntent(ctx, 104); in != nil {
+		t.Errorf("asked again at once: %v", in)
+	}
+	refused := withBlocks(&civquestv1.VisibleBlock{Pos: near, BlockId: "minecraft:stone", BreakRefused: true})
+	for name, c := range map[string]*FSMContext{
+		"refused":      holdCtx(200, withWater(true, true, 100), blocked(near), refused),
+		"out of reach": holdCtx(200, withWater(true, true, 100), blocked(&civquestv1.BlockPosProto{X: 0, Y: 80, Z: 0})),
+	} {
+		e := emergencyLocal{Drowning: true}
+		if in := e.drownIntent(c, 200); !in.GetNavigate().GetToAir() {
+			t.Errorf("%s: %v, want the swim to air", name, in)
 		}
 	}
 }

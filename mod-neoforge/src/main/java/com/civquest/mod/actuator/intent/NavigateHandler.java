@@ -13,6 +13,6 @@ public class NavigateHandler implements IntentHandler {
         NavigateIntent nav = intent.getNavigate();
         return new Move(nav.hasTarget() ? nav.getTarget() : null, nav.getSpeedMultiplier(), nav.getSprint(),
                 nav.getAllowBreakBlocks(), nav.getAllowPlaceScaffolding(), nav.getArrivalTolerance(),
-                nav.getIntoCell());
+                nav.getIntoCell(), nav.getToAir());
     }
 }

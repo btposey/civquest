@@ -903,38 +903,20 @@ func TestEvaluateReflexes_DrowningEmergencySurfacing(t *testing.T) {
 			navIntent = nav
 		}
 	}
-	if navIntent == nil || navIntent.Target == nil {
-		t.Fatalf("expected surfacing NavigateIntent when drowning, got %+v", res.Intents)
-	}
-	if navIntent.Target.X != 10 || navIntent.Target.Z != 20 {
-		t.Errorf("expected surfacing target to preserve X=10, Z=20, got (%v, %v)", navIntent.Target.X, navIntent.Target.Z)
-	}
-	if navIntent.Target.Y <= 58 {
-		t.Errorf("expected surfacing target Y > 58, got %v", navIntent.Target.Y)
+	if navIntent == nil || !navIntent.ToAir {
+		t.Fatalf("expected a swim to air when drowning, got %+v", res.Intents)
 	}
 	if navIntent.SpeedMultiplier != 1.5 || !navIntent.Sprint {
 		t.Errorf("expected SpeedMultiplier=1.5 and Sprint=true, got speed=%v sprint=%v", navIntent.SpeedMultiplier, navIntent.Sprint)
 	}
 
-	// Case 2: Water column blocks known -> targets surfaceY + 1 (maxWaterY=62 -> surface=63 -> target=64)
-	frame.InterestingBlocks = []*civquestv1.VisibleBlock{
-		{Pos: &civquestv1.BlockPosProto{X: 10, Y: 59, Z: 20}, BlockId: "minecraft:water"},
-		{Pos: &civquestv1.BlockPosProto{X: 10, Y: 62, Z: 20}, BlockId: "minecraft:water"},
-	}
-	frame.LastDamageTaken = &civquestv1.DamageEvent{
-		DamageAmount: 2,
-		SourceType:   civquestv1.DamageSourceType_DAMAGE_SOURCE_TYPE_UNSPECIFIED,
-	}
-	res2 := EvaluateReflexes(ReflexContext{
-		AgentID: "Carl",
-		Bravery: 0.5,
-		Frame:   frame,
-	})
-	if !res2.ShouldAct || len(res2.Intents) == 0 || res2.Intents[0].GetNavigate() == nil {
-		t.Fatalf("expected surfacing NavigateIntent for water column, got %+v", res2.Intents)
-	}
-	if res2.Intents[0].GetNavigate().Target.Y != 64.0 {
-		t.Errorf("expected surfacing target Y=64.0 (surfaceY+1), got %v", res2.Intents[0].GetNavigate().Target.Y)
+	// Case 2: in the water with the head out and no drown damage: nothing to swim up to.
+	frame.LastDamageTaken = nil
+	res2 := EvaluateReflexes(ReflexContext{AgentID: "Carl", Bravery: 0.5, Frame: frame})
+	for _, in := range res2.Intents {
+		if in.GetNavigate() != nil {
+			t.Errorf("walk with the head in air: %+v", in)
+		}
 	}
 }
 

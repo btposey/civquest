@@ -342,4 +342,34 @@ public interface AgentStatusOrBuilder extends
    */
   com.civquest.mod.grpc.v1.ItemStackProtoOrBuilder getEquipmentOrBuilder(
       int index);
+
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   * @return Whether the airBlocker field is set.
+   */
+  boolean hasAirBlocker();
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   * @return The airBlocker.
+   */
+  com.civquest.mod.grpc.v1.BlockPosProto getAirBlocker();
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   */
+  com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder getAirBlockerOrBuilder();
 }

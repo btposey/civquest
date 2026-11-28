@@ -1486,11 +1486,14 @@ type AgentStatus struct {
 	MaxAirSupply       int32                  `protobuf:"varint,20,opt,name=max_air_supply,json=maxAirSupply,proto3" json:"max_air_supply,omitempty"`                 // Entity#getMaxAirSupply (300 default)
 	Fishing            *FishingState          `protobuf:"bytes,21,opt,name=fishing,proto3" json:"fishing,omitempty"`                                                  // cq-390.4: bobber/bite telemetry; unset when no line is cast
 	// Diagnostics (cq-49c), logged only:
-	FeetBlock     string            `protobuf:"bytes,22,opt,name=feet_block,json=feetBlock,proto3" json:"feet_block,omitempty"`        // block id at the feet, e.g. "minecraft:powder_snow"
-	HeadBlock     string            `protobuf:"bytes,23,opt,name=head_block,json=headBlock,proto3" json:"head_block,omitempty"`        // block id at eye height
-	GroundBlock   string            `protobuf:"bytes,24,opt,name=ground_block,json=groundBlock,proto3" json:"ground_block,omitempty"`  // block id under the feet
-	FrozenTicks   int32             `protobuf:"varint,25,opt,name=frozen_ticks,json=frozenTicks,proto3" json:"frozen_ticks,omitempty"` // Entity#getTicksFrozen (damage begins at 140)
-	Equipment     []*ItemStackProto `protobuf:"bytes,26,rep,name=equipment,proto3" json:"equipment,omitempty"`                         // worn armour and held items; slot = EquipmentSlot ordinal
+	FeetBlock   string            `protobuf:"bytes,22,opt,name=feet_block,json=feetBlock,proto3" json:"feet_block,omitempty"`        // block id at the feet, e.g. "minecraft:powder_snow"
+	HeadBlock   string            `protobuf:"bytes,23,opt,name=head_block,json=headBlock,proto3" json:"head_block,omitempty"`        // block id at eye height
+	GroundBlock string            `protobuf:"bytes,24,opt,name=ground_block,json=groundBlock,proto3" json:"ground_block,omitempty"`  // block id under the feet
+	FrozenTicks int32             `protobuf:"varint,25,opt,name=frozen_ticks,json=frozenTicks,proto3" json:"frozen_ticks,omitempty"` // Entity#getTicksFrozen (damage begins at 140)
+	Equipment   []*ItemStackProto `protobuf:"bytes,26,rep,name=equipment,proto3" json:"equipment,omitempty"`                         // worn armour and held items; slot = EquipmentSlot ordinal
+	// Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+	// which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+	AirBlocker    *BlockPosProto `protobuf:"bytes,27,opt,name=air_blocker,json=airBlocker,proto3" json:"air_blocker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1703,6 +1706,13 @@ func (x *AgentStatus) GetFrozenTicks() int32 {
 func (x *AgentStatus) GetEquipment() []*ItemStackProto {
 	if x != nil {
 		return x.Equipment
+	}
+	return nil
+}
+
+func (x *AgentStatus) GetAirBlocker() *BlockPosProto {
+	if x != nil {
+		return x.AirBlocker
 	}
 	return nil
 }
@@ -3304,7 +3314,10 @@ type NavigateIntent struct {
 	AllowPlaceScaffolding bool                   `protobuf:"varint,5,opt,name=allow_place_scaffolding,json=allowPlaceScaffolding,proto3" json:"allow_place_scaffolding,omitempty"`
 	ArrivalTolerance      int32                  `protobuf:"varint,6,opt,name=arrival_tolerance,json=arrivalTolerance,proto3" json:"arrival_tolerance,omitempty"`
 	// Arrive only at the centre of the target's own cell (standing under a trunk); tolerance is ignored.
-	IntoCell      bool `protobuf:"varint,7,opt,name=into_cell,json=intoCell,proto3" json:"into_cell,omitempty"`
+	IntoCell bool `protobuf:"varint,7,opt,name=into_cell,json=intoCell,proto3" json:"into_cell,omitempty"`
+	// Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+	// ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+	ToAir         bool `protobuf:"varint,8,opt,name=to_air,json=toAir,proto3" json:"to_air,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3384,6 +3397,13 @@ func (x *NavigateIntent) GetArrivalTolerance() int32 {
 func (x *NavigateIntent) GetIntoCell() bool {
 	if x != nil {
 		return x.IntoCell
+	}
+	return false
+}
+
+func (x *NavigateIntent) GetToAir() bool {
+	if x != nil {
+		return x.ToAir
 	}
 	return false
 }
@@ -4277,7 +4297,7 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"\x1alast_processed_sequence_id\x18\x0e \x01(\x03R\x17lastProcessedSequenceId\x12@\n" +
 	"\x0ereflex_notices\x18\x0f \x03(\v2\x19.civquest.v1.ReflexNoticeR\rreflexNotices\x124\n" +
 	"\areceipt\x18\x10 \x01(\v2\x1a.civquest.v1.IntentReceiptR\areceipt\x12G\n" +
-	"\x0ehorizon_survey\x18\x11 \x01(\v2 .civquest.v1.HorizonSurveyReportR\rhorizonSurvey\"\xc5\a\n" +
+	"\x0ehorizon_survey\x18\x11 \x01(\v2 .civquest.v1.HorizonSurveyReportR\rhorizonSurvey\"\x82\b\n" +
 	"\vAgentStatus\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12\x1b\n" +
 	"\tentity_id\x18\x02 \x01(\x05R\bentityId\x12-\n" +
@@ -4314,7 +4334,9 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"head_block\x18\x17 \x01(\tR\theadBlock\x12!\n" +
 	"\fground_block\x18\x18 \x01(\tR\vgroundBlock\x12!\n" +
 	"\ffrozen_ticks\x18\x19 \x01(\x05R\vfrozenTicks\x129\n" +
-	"\tequipment\x18\x1a \x03(\v2\x1b.civquest.v1.ItemStackProtoR\tequipment\"\x83\x01\n" +
+	"\tequipment\x18\x1a \x03(\v2\x1b.civquest.v1.ItemStackProtoR\tequipment\x12;\n" +
+	"\vair_blocker\x18\x1b \x01(\v2\x1a.civquest.v1.BlockPosProtoR\n" +
+	"airBlocker\"\x83\x01\n" +
 	"\fFishingState\x12\x12\n" +
 	"\x04cast\x18\x01 \x01(\bR\x04cast\x12\x19\n" +
 	"\bin_water\x18\x02 \x01(\bR\ainWater\x12\x12\n" +
@@ -4487,7 +4509,7 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"\x0eplace_signpost\x18\r \x01(\v2 .civquest.v1.PlaceSignpostIntentH\x00R\rplaceSignpost\x12U\n" +
 	"\x12transfer_container\x18\x0e \x01(\v2$.civquest.v1.TransferContainerIntentH\x00R\x11transferContainer\x12I\n" +
 	"\x0esurvey_horizon\x18\x0f \x01(\v2 .civquest.v1.SurveyHorizonIntentH\x00R\rsurveyHorizonB\b\n" +
-	"\x06action\"\xae\x02\n" +
+	"\x06action\"\xc5\x02\n" +
 	"\x0eNavigateIntent\x12)\n" +
 	"\x06target\x18\x01 \x01(\v2\x11.civquest.v1.Vec3R\x06target\x12)\n" +
 	"\x10speed_multiplier\x18\x02 \x01(\x02R\x0fspeedMultiplier\x12\x16\n" +
@@ -4495,7 +4517,8 @@ const file_civquest_v1_civquest_proto_rawDesc = "" +
 	"\x12allow_break_blocks\x18\x04 \x01(\bR\x10allowBreakBlocks\x126\n" +
 	"\x17allow_place_scaffolding\x18\x05 \x01(\bR\x15allowPlaceScaffolding\x12+\n" +
 	"\x11arrival_tolerance\x18\x06 \x01(\x05R\x10arrivalTolerance\x12\x1b\n" +
-	"\tinto_cell\x18\a \x01(\bR\bintoCell\"\xb4\x01\n" +
+	"\tinto_cell\x18\a \x01(\bR\bintoCell\x12\x15\n" +
+	"\x06to_air\x18\b \x01(\bR\x05toAir\"\xb4\x01\n" +
 	"\fAttackIntent\x12(\n" +
 	"\x10target_entity_id\x18\x01 \x01(\x05R\x0etargetEntityId\x12!\n" +
 	"\fraise_shield\x18\x02 \x01(\bR\vraiseShield\x12,\n" +
@@ -4707,62 +4730,63 @@ var file_civquest_v1_civquest_proto_depIdxs = []int32{
 	12, // 22: civquest.v1.AgentStatus.inventory:type_name -> civquest.v1.ItemStackProto
 	23, // 23: civquest.v1.AgentStatus.fishing:type_name -> civquest.v1.FishingState
 	12, // 24: civquest.v1.AgentStatus.equipment:type_name -> civquest.v1.ItemStackProto
-	9,  // 25: civquest.v1.FishingState.bobber_pos:type_name -> civquest.v1.Vec3
-	9,  // 26: civquest.v1.VisibleEntity.position:type_name -> civquest.v1.Vec3
-	10, // 27: civquest.v1.VisibleBlock.pos:type_name -> civquest.v1.BlockPosProto
-	2,  // 28: civquest.v1.DamageEvent.source_type:type_name -> civquest.v1.DamageSourceType
-	12, // 29: civquest.v1.TradeRequest.player_offered_items:type_name -> civquest.v1.ItemStackProto
-	11, // 30: civquest.v1.FarmlandSurveyEvent.bounds:type_name -> civquest.v1.BoundingBoxProto
-	9,  // 31: civquest.v1.DeathEvent.death_location:type_name -> civquest.v1.Vec3
-	12, // 32: civquest.v1.DeathEvent.dropped_loot:type_name -> civquest.v1.ItemStackProto
-	4,  // 33: civquest.v1.ReflexNotice.reflex_type:type_name -> civquest.v1.ReflexNotice.ReflexType
-	5,  // 34: civquest.v1.IntentReceipt.status:type_name -> civquest.v1.IntentReceipt.ReceiptStatus
-	34, // 35: civquest.v1.IntentReceipt.facts:type_name -> civquest.v1.MotorFacts
-	35, // 36: civquest.v1.HorizonSurveyReport.sectors:type_name -> civquest.v1.HorizonSector
-	38, // 37: civquest.v1.IntentBatch.intents:type_name -> civquest.v1.AgentIntent
-	39, // 38: civquest.v1.AgentIntent.navigate:type_name -> civquest.v1.NavigateIntent
-	40, // 39: civquest.v1.AgentIntent.attack:type_name -> civquest.v1.AttackIntent
-	41, // 40: civquest.v1.AgentIntent.interact_block:type_name -> civquest.v1.InteractBlockIntent
-	42, // 41: civquest.v1.AgentIntent.use_item:type_name -> civquest.v1.UseItemIntent
-	43, // 42: civquest.v1.AgentIntent.craft_item:type_name -> civquest.v1.CraftItemIntent
-	44, // 43: civquest.v1.AgentIntent.chat:type_name -> civquest.v1.SendChatIntent
-	45, // 44: civquest.v1.AgentIntent.trade_response:type_name -> civquest.v1.RespondTradeIntent
-	46, // 45: civquest.v1.AgentIntent.caravan:type_name -> civquest.v1.CaravanIntent
-	47, // 46: civquest.v1.AgentIntent.build_block:type_name -> civquest.v1.BuildBlockIntent
-	48, // 47: civquest.v1.AgentIntent.create_book:type_name -> civquest.v1.CreateWrittenBookIntent
-	49, // 48: civquest.v1.AgentIntent.place_signpost:type_name -> civquest.v1.PlaceSignpostIntent
-	50, // 49: civquest.v1.AgentIntent.transfer_container:type_name -> civquest.v1.TransferContainerIntent
-	51, // 50: civquest.v1.AgentIntent.survey_horizon:type_name -> civquest.v1.SurveyHorizonIntent
-	9,  // 51: civquest.v1.NavigateIntent.target:type_name -> civquest.v1.Vec3
-	10, // 52: civquest.v1.InteractBlockIntent.pos:type_name -> civquest.v1.BlockPosProto
-	6,  // 53: civquest.v1.InteractBlockIntent.interaction_type:type_name -> civquest.v1.InteractBlockIntent.InteractionType
-	7,  // 54: civquest.v1.UseItemIntent.mode:type_name -> civquest.v1.UseItemIntent.Mode
-	9,  // 55: civquest.v1.UseItemIntent.aim_at:type_name -> civquest.v1.Vec3
-	10, // 56: civquest.v1.CraftItemIntent.workstation_pos:type_name -> civquest.v1.BlockPosProto
-	3,  // 57: civquest.v1.SendChatIntent.target_channel:type_name -> civquest.v1.ChatChannel
-	12, // 58: civquest.v1.RespondTradeIntent.agent_counter_offer:type_name -> civquest.v1.ItemStackProto
-	12, // 59: civquest.v1.RespondTradeIntent.demanded_from_player:type_name -> civquest.v1.ItemStackProto
-	8,  // 60: civquest.v1.CaravanIntent.action:type_name -> civquest.v1.CaravanIntent.CaravanAction
-	10, // 61: civquest.v1.CaravanIntent.fence_pos:type_name -> civquest.v1.BlockPosProto
-	12, // 62: civquest.v1.CaravanIntent.cargo_items:type_name -> civquest.v1.ItemStackProto
-	10, // 63: civquest.v1.BuildBlockIntent.target_voxel:type_name -> civquest.v1.BlockPosProto
-	10, // 64: civquest.v1.CreateWrittenBookIntent.target_lectern_or_shelf:type_name -> civquest.v1.BlockPosProto
-	10, // 65: civquest.v1.PlaceSignpostIntent.pos:type_name -> civquest.v1.BlockPosProto
-	10, // 66: civquest.v1.TransferContainerIntent.container_pos:type_name -> civquest.v1.BlockPosProto
-	12, // 67: civquest.v1.TransferContainerIntent.items:type_name -> civquest.v1.ItemStackProto
-	37, // 68: civquest.v1.CivQuestBridgeService.ConnectAgent:input_type -> civquest.v1.IntentBatch
-	13, // 69: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:input_type -> civquest.v1.SpawnAgentRequest
-	15, // 70: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:input_type -> civquest.v1.DespawnAgentRequest
-	17, // 71: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:input_type -> civquest.v1.ExportRecipeRequest
-	21, // 72: civquest.v1.CivQuestBridgeService.ConnectAgent:output_type -> civquest.v1.TelemetryFrame
-	14, // 73: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:output_type -> civquest.v1.SpawnAgentResponse
-	16, // 74: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:output_type -> civquest.v1.DespawnAgentResponse
-	20, // 75: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:output_type -> civquest.v1.ExportRecipeResponse
-	72, // [72:76] is the sub-list for method output_type
-	68, // [68:72] is the sub-list for method input_type
-	68, // [68:68] is the sub-list for extension type_name
-	68, // [68:68] is the sub-list for extension extendee
-	0,  // [0:68] is the sub-list for field type_name
+	10, // 25: civquest.v1.AgentStatus.air_blocker:type_name -> civquest.v1.BlockPosProto
+	9,  // 26: civquest.v1.FishingState.bobber_pos:type_name -> civquest.v1.Vec3
+	9,  // 27: civquest.v1.VisibleEntity.position:type_name -> civquest.v1.Vec3
+	10, // 28: civquest.v1.VisibleBlock.pos:type_name -> civquest.v1.BlockPosProto
+	2,  // 29: civquest.v1.DamageEvent.source_type:type_name -> civquest.v1.DamageSourceType
+	12, // 30: civquest.v1.TradeRequest.player_offered_items:type_name -> civquest.v1.ItemStackProto
+	11, // 31: civquest.v1.FarmlandSurveyEvent.bounds:type_name -> civquest.v1.BoundingBoxProto
+	9,  // 32: civquest.v1.DeathEvent.death_location:type_name -> civquest.v1.Vec3
+	12, // 33: civquest.v1.DeathEvent.dropped_loot:type_name -> civquest.v1.ItemStackProto
+	4,  // 34: civquest.v1.ReflexNotice.reflex_type:type_name -> civquest.v1.ReflexNotice.ReflexType
+	5,  // 35: civquest.v1.IntentReceipt.status:type_name -> civquest.v1.IntentReceipt.ReceiptStatus
+	34, // 36: civquest.v1.IntentReceipt.facts:type_name -> civquest.v1.MotorFacts
+	35, // 37: civquest.v1.HorizonSurveyReport.sectors:type_name -> civquest.v1.HorizonSector
+	38, // 38: civquest.v1.IntentBatch.intents:type_name -> civquest.v1.AgentIntent
+	39, // 39: civquest.v1.AgentIntent.navigate:type_name -> civquest.v1.NavigateIntent
+	40, // 40: civquest.v1.AgentIntent.attack:type_name -> civquest.v1.AttackIntent
+	41, // 41: civquest.v1.AgentIntent.interact_block:type_name -> civquest.v1.InteractBlockIntent
+	42, // 42: civquest.v1.AgentIntent.use_item:type_name -> civquest.v1.UseItemIntent
+	43, // 43: civquest.v1.AgentIntent.craft_item:type_name -> civquest.v1.CraftItemIntent
+	44, // 44: civquest.v1.AgentIntent.chat:type_name -> civquest.v1.SendChatIntent
+	45, // 45: civquest.v1.AgentIntent.trade_response:type_name -> civquest.v1.RespondTradeIntent
+	46, // 46: civquest.v1.AgentIntent.caravan:type_name -> civquest.v1.CaravanIntent
+	47, // 47: civquest.v1.AgentIntent.build_block:type_name -> civquest.v1.BuildBlockIntent
+	48, // 48: civquest.v1.AgentIntent.create_book:type_name -> civquest.v1.CreateWrittenBookIntent
+	49, // 49: civquest.v1.AgentIntent.place_signpost:type_name -> civquest.v1.PlaceSignpostIntent
+	50, // 50: civquest.v1.AgentIntent.transfer_container:type_name -> civquest.v1.TransferContainerIntent
+	51, // 51: civquest.v1.AgentIntent.survey_horizon:type_name -> civquest.v1.SurveyHorizonIntent
+	9,  // 52: civquest.v1.NavigateIntent.target:type_name -> civquest.v1.Vec3
+	10, // 53: civquest.v1.InteractBlockIntent.pos:type_name -> civquest.v1.BlockPosProto
+	6,  // 54: civquest.v1.InteractBlockIntent.interaction_type:type_name -> civquest.v1.InteractBlockIntent.InteractionType
+	7,  // 55: civquest.v1.UseItemIntent.mode:type_name -> civquest.v1.UseItemIntent.Mode
+	9,  // 56: civquest.v1.UseItemIntent.aim_at:type_name -> civquest.v1.Vec3
+	10, // 57: civquest.v1.CraftItemIntent.workstation_pos:type_name -> civquest.v1.BlockPosProto
+	3,  // 58: civquest.v1.SendChatIntent.target_channel:type_name -> civquest.v1.ChatChannel
+	12, // 59: civquest.v1.RespondTradeIntent.agent_counter_offer:type_name -> civquest.v1.ItemStackProto
+	12, // 60: civquest.v1.RespondTradeIntent.demanded_from_player:type_name -> civquest.v1.ItemStackProto
+	8,  // 61: civquest.v1.CaravanIntent.action:type_name -> civquest.v1.CaravanIntent.CaravanAction
+	10, // 62: civquest.v1.CaravanIntent.fence_pos:type_name -> civquest.v1.BlockPosProto
+	12, // 63: civquest.v1.CaravanIntent.cargo_items:type_name -> civquest.v1.ItemStackProto
+	10, // 64: civquest.v1.BuildBlockIntent.target_voxel:type_name -> civquest.v1.BlockPosProto
+	10, // 65: civquest.v1.CreateWrittenBookIntent.target_lectern_or_shelf:type_name -> civquest.v1.BlockPosProto
+	10, // 66: civquest.v1.PlaceSignpostIntent.pos:type_name -> civquest.v1.BlockPosProto
+	10, // 67: civquest.v1.TransferContainerIntent.container_pos:type_name -> civquest.v1.BlockPosProto
+	12, // 68: civquest.v1.TransferContainerIntent.items:type_name -> civquest.v1.ItemStackProto
+	37, // 69: civquest.v1.CivQuestBridgeService.ConnectAgent:input_type -> civquest.v1.IntentBatch
+	13, // 70: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:input_type -> civquest.v1.SpawnAgentRequest
+	15, // 71: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:input_type -> civquest.v1.DespawnAgentRequest
+	17, // 72: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:input_type -> civquest.v1.ExportRecipeRequest
+	21, // 73: civquest.v1.CivQuestBridgeService.ConnectAgent:output_type -> civquest.v1.TelemetryFrame
+	14, // 74: civquest.v1.CivQuestBridgeService.SpawnAgentEntity:output_type -> civquest.v1.SpawnAgentResponse
+	16, // 75: civquest.v1.CivQuestBridgeService.DespawnAgentEntity:output_type -> civquest.v1.DespawnAgentResponse
+	20, // 76: civquest.v1.CivQuestBridgeService.ExportRecipeGraph:output_type -> civquest.v1.ExportRecipeResponse
+	73, // [73:77] is the sub-list for method output_type
+	69, // [69:73] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_civquest_v1_civquest_proto_init() }

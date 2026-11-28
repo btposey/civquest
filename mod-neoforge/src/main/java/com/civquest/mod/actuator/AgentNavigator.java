@@ -95,6 +95,8 @@ public class AgentNavigator {
     private boolean allowPlace = false;
     private int arrivalTolerance = 1;
     private boolean intoCell;
+    /** The swim to air under way, or null when the navigation is a walk. */
+    private AirSwim airSwim;
     /** The target's column was not loaded yet, so its ground is still to be found. */
     private boolean groundPending;
     /** How near its cell's centre an {@code into_cell} walk ends: within 0.2 the body is wholly in the cell (cq-886). */
@@ -150,6 +152,10 @@ public class AgentNavigator {
     }
 
     public void navigate(NavigateIntent intent) {
+        if (intent != null && intent.getToAir()) {
+            swimToAir();
+            return;
+        }
         if (intent == null || !intent.hasTarget()) {
             return;
         }
@@ -187,6 +193,7 @@ public class AgentNavigator {
             return;
         }
 
+        this.airSwim = null;
         this.targetCoords = new Vec3(x, y, z);
         this.groundPending = !intoCell;
         resolveGround();
@@ -367,7 +374,7 @@ public class AgentNavigator {
     private boolean reachedTargetCell = false;
     private boolean cliffDetected = false;
     private final java.util.Map<Long, Long> failedCells = new java.util.HashMap<>();
-    private final java.util.Map<BlockPos, Long> openedDoors = new java.util.HashMap<>();
+    private final Doors doors = new Doors();
     /** The current path came from the wide search and is followed to its end. */
     private boolean widePath = false;
     private boolean searchWide = false;
@@ -1013,6 +1020,26 @@ public class AgentNavigator {
                 || state.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE);
     }
 
+    /** The way from the agent's eyes to air, or null when there is none. */
+    public AirRoute.Route airRoute() {
+        return this.agent != null ? AirSwim.route(this, this.agent) : null;
+    }
+
+    /**
+     * Swims to the nearest air ({@link AirSwim}), whatever the walk before it (cq-cly). Asking
+     * again while it is under way changes nothing, so stuck detection is not put off.
+     */
+    public void swimToAir() {
+        if (this.agent == null || (this.airSwim != null && isPathing())) {
+            return;
+        }
+        Vec3 at = getPosition();
+        navigate(at.x, at.y, at.z, 1.0f, true, false, false, 1, true);
+        this.airSwim = new AirSwim(this, this.agent);
+        this.usingBaritone = false;
+        this.navigationState = NavigationState.NAVIGATION_STATE_PATHING;
+    }
+
     private void replan(net.minecraft.world.level.Level level, Vec3 pos) {
         int bx = Mth.floor(pos.x);
         int bz = Mth.floor(pos.z);
@@ -1057,6 +1084,14 @@ public class AgentNavigator {
 
     private void tickNative() {
         navTick++;
+        if (airSwim != null) {
+            switch (airSwim.tick()) {
+                case ARRIVED -> finishArrival();
+                case STUCK -> declareStuck();
+                default -> this.targetCoords = this.agent != null ? getPosition() : this.targetCoords;
+            }
+            return;
+        }
         if (this.groundPending && navTick % REPLAN_INTERVAL == 0) {
             resolveGround();
         }
@@ -1084,7 +1119,7 @@ public class AgentNavigator {
 
         // Local walkability search (replaces reactive deflection).
         if (level != null) {
-            handleDoorInteractions(level, currentPos);
+            doors.openAhead(level, this.agent, headYaw, currentPos, navTick);
             int interval = widePath ? WIDE_REPLAN_INTERVAL : REPLAN_INTERVAL;
             if (path.isEmpty() || enclosed || searchWide || navTick - lastPlanTick >= interval) {
                 replan(level, currentPos);
@@ -1697,114 +1732,16 @@ public class AgentNavigator {
         }
     }
 
-    /**
-     * Escapes a closed-in region by mining out a 1-block step-up or exit toward the target
-     * (equipping the best tool), or pillaring up with an inventory block when allowed/needed.
-     * Returns true when an escape action consumed the tick.
-     */
     public static boolean isPassableDoor(net.minecraft.world.level.block.state.BlockState state) {
-        if (state == null) {
-            return false;
-        }
-        try {
-            if (state.is(net.minecraft.tags.BlockTags.MOB_INTERACTABLE_DOORS)
-                    || state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)
-                    || state.is(net.minecraft.tags.BlockTags.WOODEN_TRAPDOORS)
-                    || state.is(net.minecraft.tags.BlockTags.FENCE_GATES)) {
-                return true;
-            }
-            if (state.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
-                    || state.is(net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR)) {
-                return false;
-            }
-            net.minecraft.world.level.block.Block b = state.getBlock();
-            return b instanceof net.minecraft.world.level.block.DoorBlock
-                    || b instanceof net.minecraft.world.level.block.FenceGateBlock
-                    || b instanceof net.minecraft.world.level.block.TrapDoorBlock;
-        } catch (Throwable ignored) {}
-        return false;
+        return Doors.isPassableDoor(state);
     }
 
-    /**
-     * Shuts behind the agent the doors, gates and hatches it opened. Run every tick, walking or not: a
-     * walk that ended just inside a door left it open all night (cq-390.8). While walking, one is shut
-     * once the agent is past it (or after 100 ticks); at rest, as soon as it is not standing in it.
-     */
+    /** Shuts behind the agent the doors it opened ({@link Doors}). Run every tick, walking or not. */
     public void closeOpenedDoors() {
-        net.minecraft.world.level.Level level = this.agent != null ? this.agent.level() : null;
-        if (level == null || openedDoors.isEmpty()) {
-            return;
-        }
-        boolean walking = isPathing();
-        java.util.Iterator<java.util.Map.Entry<BlockPos, Long>> it = openedDoors.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            BlockPos pos = entry.getKey();
-            if (this.agent.getBoundingBox() != null && this.agent.getBoundingBox().intersects(new AABB(pos))) {
-                continue; // in the doorway
-            }
-            if (walking && this.agent.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 4.84
-                    && navTick - entry.getValue() <= 100) {
-                continue;
-            }
-            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
-            var open = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
-            if (isPassableDoor(state) && state.hasProperty(open) && state.getValue(open)) {
-                if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door) {
-                    door.setOpen(this.agent, level, state, pos, false);
-                } else {
-                    level.setBlockAndUpdate(pos, state.setValue(open, false));
-                    level.gameEvent(this.agent, net.minecraft.world.level.gameevent.GameEvent.BLOCK_CLOSE, pos);
-                }
-            }
-            it.remove();
-        }
+        doors.closeBehind(this.agent, isPathing(), navTick);
     }
 
-    /** A trapdoor standing open that the agent did not open: a panel, such as a window's, and no way through. */
-    private boolean isStandingPanel(net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
-        return state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
-                && state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN) && !openedDoors.containsKey(pos);
-    }
-
-    private void handleDoorInteractions(net.minecraft.world.level.Level level, Vec3 currentPos) {
-        if (level == null || this.agent == null) {
-            return;
-        }
-
-        // Open any closed passable doors directly ahead of the agent (within 1.5 blocks)
-        double rad = Math.toRadians(headYaw);
-        double fx = -Math.sin(rad);
-        double fz = Math.cos(rad);
-        for (double dist = 0.5; dist <= 1.5; dist += 0.5) {
-            double px = currentPos.x + fx * dist;
-            double pz = currentPos.z + fz * dist;
-            for (int dy = 0; dy <= 1; dy++) {
-                BlockPos checkPos = BlockPos.containing(px, currentPos.y + dy, pz);
-                try {
-                    net.minecraft.world.level.block.state.BlockState state = level.getBlockState(checkPos);
-                    if (isPassableDoor(state)) {
-                        boolean isOpen = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)
-                                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN);
-                        if (!isOpen) {
-                            if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door) {
-                                door.setOpen(this.agent, level, state, checkPos, true);
-                            } else if (state.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) {
-                                level.setBlockAndUpdate(checkPos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true));
-                                level.gameEvent(this.agent, net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN, checkPos);
-                            } else if (state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock) {
-                                level.setBlockAndUpdate(checkPos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true));
-                                level.gameEvent(this.agent, net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN, checkPos);
-                            }
-                            openedDoors.put(checkPos.immutable(), navTick);
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-    }
-
-    private boolean isBlockSolid(net.minecraft.world.level.Level level, BlockPos pos) {
+    boolean isBlockSolid(net.minecraft.world.level.Level level, BlockPos pos) {
         if (level == null || pos == null) {
             return false;
         }
@@ -1814,7 +1751,7 @@ public class AgentNavigator {
             }
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
             if (state == null || state.isAir() || isClimbableState(state, level, pos)
-                    || isPassableDoor(state) && !isStandingPanel(state, pos)) {
+                    || isPassableDoor(state) && !doors.isStandingPanel(state, pos)) {
                 return false;
             }
             var shape = state.getCollisionShape(level, pos);

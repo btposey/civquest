@@ -649,6 +649,47 @@ private static final long serialVersionUID = 0L;
     return equipment_.get(index);
   }
 
+  public static final int AIR_BLOCKER_FIELD_NUMBER = 27;
+  private com.civquest.mod.grpc.v1.BlockPosProto airBlocker_;
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   * @return Whether the airBlocker field is set.
+   */
+  @java.lang.Override
+  public boolean hasAirBlocker() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   * @return The airBlocker.
+   */
+  @java.lang.Override
+  public com.civquest.mod.grpc.v1.BlockPosProto getAirBlocker() {
+    return airBlocker_ == null ? com.civquest.mod.grpc.v1.BlockPosProto.getDefaultInstance() : airBlocker_;
+  }
+  /**
+   * <pre>
+   * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+   * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+   * </pre>
+   *
+   * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+   */
+  @java.lang.Override
+  public com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder getAirBlockerOrBuilder() {
+    return airBlocker_ == null ? com.civquest.mod.grpc.v1.BlockPosProto.getDefaultInstance() : airBlocker_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -745,6 +786,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < equipment_.size(); i++) {
       output.writeMessage(26, equipment_.get(i));
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeMessage(27, getAirBlocker());
     }
     getUnknownFields().writeTo(output);
   }
@@ -865,6 +909,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(26, equipment_.get(i));
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(27, getAirBlocker());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -943,6 +991,11 @@ private static final long serialVersionUID = 0L;
         != other.getFrozenTicks()) return false;
     if (!getEquipmentList()
         .equals(other.getEquipmentList())) return false;
+    if (hasAirBlocker() != other.hasAirBlocker()) return false;
+    if (hasAirBlocker()) {
+      if (!getAirBlocker()
+          .equals(other.getAirBlocker())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1026,6 +1079,10 @@ private static final long serialVersionUID = 0L;
     if (getEquipmentCount() > 0) {
       hash = (37 * hash) + EQUIPMENT_FIELD_NUMBER;
       hash = (53 * hash) + getEquipmentList().hashCode();
+    }
+    if (hasAirBlocker()) {
+      hash = (37 * hash) + AIR_BLOCKER_FIELD_NUMBER;
+      hash = (53 * hash) + getAirBlocker().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1161,6 +1218,7 @@ private static final long serialVersionUID = 0L;
         getInventoryFieldBuilder();
         getFishingFieldBuilder();
         getEquipmentFieldBuilder();
+        getAirBlockerFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1213,6 +1271,11 @@ private static final long serialVersionUID = 0L;
         equipmentBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x02000000);
+      airBlocker_ = null;
+      if (airBlockerBuilder_ != null) {
+        airBlockerBuilder_.dispose();
+        airBlockerBuilder_ = null;
+      }
       return this;
     }
 
@@ -1347,6 +1410,12 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x01000000) != 0)) {
         result.frozenTicks_ = frozenTicks_;
+      }
+      if (((from_bitField0_ & 0x04000000) != 0)) {
+        result.airBlocker_ = airBlockerBuilder_ == null
+            ? airBlocker_
+            : airBlockerBuilder_.build();
+        to_bitField0_ |= 0x00000004;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1502,6 +1571,9 @@ private static final long serialVersionUID = 0L;
             equipmentBuilder_.addAllMessages(other.equipment_);
           }
         }
+      }
+      if (other.hasAirBlocker()) {
+        mergeAirBlocker(other.getAirBlocker());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1690,6 +1762,13 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 210
+            case 218: {
+              input.readMessage(
+                  getAirBlockerFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x04000000;
+              break;
+            } // case 218
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3616,6 +3695,172 @@ private static final long serialVersionUID = 0L;
         equipment_ = null;
       }
       return equipmentBuilder_;
+    }
+
+    private com.civquest.mod.grpc.v1.BlockPosProto airBlocker_;
+    private com.google.protobuf.SingleFieldBuilder<
+        com.civquest.mod.grpc.v1.BlockPosProto, com.civquest.mod.grpc.v1.BlockPosProto.Builder, com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder> airBlockerBuilder_;
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     * @return Whether the airBlocker field is set.
+     */
+    public boolean hasAirBlocker() {
+      return ((bitField0_ & 0x04000000) != 0);
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     * @return The airBlocker.
+     */
+    public com.civquest.mod.grpc.v1.BlockPosProto getAirBlocker() {
+      if (airBlockerBuilder_ == null) {
+        return airBlocker_ == null ? com.civquest.mod.grpc.v1.BlockPosProto.getDefaultInstance() : airBlocker_;
+      } else {
+        return airBlockerBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public Builder setAirBlocker(com.civquest.mod.grpc.v1.BlockPosProto value) {
+      if (airBlockerBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        airBlocker_ = value;
+      } else {
+        airBlockerBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x04000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public Builder setAirBlocker(
+        com.civquest.mod.grpc.v1.BlockPosProto.Builder builderForValue) {
+      if (airBlockerBuilder_ == null) {
+        airBlocker_ = builderForValue.build();
+      } else {
+        airBlockerBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x04000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public Builder mergeAirBlocker(com.civquest.mod.grpc.v1.BlockPosProto value) {
+      if (airBlockerBuilder_ == null) {
+        if (((bitField0_ & 0x04000000) != 0) &&
+          airBlocker_ != null &&
+          airBlocker_ != com.civquest.mod.grpc.v1.BlockPosProto.getDefaultInstance()) {
+          getAirBlockerBuilder().mergeFrom(value);
+        } else {
+          airBlocker_ = value;
+        }
+      } else {
+        airBlockerBuilder_.mergeFrom(value);
+      }
+      if (airBlocker_ != null) {
+        bitField0_ |= 0x04000000;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public Builder clearAirBlocker() {
+      bitField0_ = (bitField0_ & ~0x04000000);
+      airBlocker_ = null;
+      if (airBlockerBuilder_ != null) {
+        airBlockerBuilder_.dispose();
+        airBlockerBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public com.civquest.mod.grpc.v1.BlockPosProto.Builder getAirBlockerBuilder() {
+      bitField0_ |= 0x04000000;
+      onChanged();
+      return getAirBlockerFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    public com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder getAirBlockerOrBuilder() {
+      if (airBlockerBuilder_ != null) {
+        return airBlockerBuilder_.getMessageOrBuilder();
+      } else {
+        return airBlocker_ == null ?
+            com.civquest.mod.grpc.v1.BlockPosProto.getDefaultInstance() : airBlocker_;
+      }
+    }
+    /**
+     * <pre>
+     * Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+     * which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+     * </pre>
+     *
+     * <code>.civquest.v1.BlockPosProto air_blocker = 27;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        com.civquest.mod.grpc.v1.BlockPosProto, com.civquest.mod.grpc.v1.BlockPosProto.Builder, com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder> 
+        getAirBlockerFieldBuilder() {
+      if (airBlockerBuilder_ == null) {
+        airBlockerBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            com.civquest.mod.grpc.v1.BlockPosProto, com.civquest.mod.grpc.v1.BlockPosProto.Builder, com.civquest.mod.grpc.v1.BlockPosProtoOrBuilder>(
+                getAirBlocker(),
+                getParentForChildren(),
+                isClean());
+        airBlocker_ = null;
+      }
+      return airBlockerBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:civquest.v1.AgentStatus)

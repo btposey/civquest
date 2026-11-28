@@ -63,4 +63,15 @@ public interface NavigateIntentOrBuilder extends
    * @return The intoCell.
    */
   boolean getIntoCell();
+
+  /**
+   * <pre>
+   * Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+   * ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+   * </pre>
+   *
+   * <code>bool to_air = 8;</code>
+   * @return The toAir.
+   */
+  boolean getToAir();
 }

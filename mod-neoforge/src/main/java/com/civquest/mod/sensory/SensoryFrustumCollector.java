@@ -157,6 +157,15 @@ public class SensoryFrustumCollector {
                 .setStamina((float) agent.getStamina())
                 .setNavigationEnclosed(agent.getNavigator() != null && agent.getNavigator().isEnclosed());
 
+        if (agent.isUnderWater() && agent.getNavigator() != null) {
+            var route = agent.getNavigator().airRoute();
+            var blocker = route != null ? route.blocker() : null;
+            if (blocker != null) {
+                statusBuilder.setAirBlocker(BlockPosProto.newBuilder()
+                        .setX(blocker.x()).setY(blocker.y()).setZ(blocker.z()));
+            }
+        }
+
         if (agent.getFoodData() != null) {
             statusBuilder.setFoodLevel(agent.getFoodData().getFoodLevel());
             statusBuilder.setSaturation(agent.getFoodData().getSaturationLevel());

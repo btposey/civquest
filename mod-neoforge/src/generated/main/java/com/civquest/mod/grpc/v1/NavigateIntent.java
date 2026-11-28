@@ -139,6 +139,22 @@ private static final long serialVersionUID = 0L;
     return intoCell_;
   }
 
+  public static final int TO_AIR_FIELD_NUMBER = 8;
+  private boolean toAir_ = false;
+  /**
+   * <pre>
+   * Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+   * ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+   * </pre>
+   *
+   * <code>bool to_air = 8;</code>
+   * @return The toAir.
+   */
+  @java.lang.Override
+  public boolean getToAir() {
+    return toAir_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -173,6 +189,9 @@ private static final long serialVersionUID = 0L;
     }
     if (intoCell_ != false) {
       output.writeBool(7, intoCell_);
+    }
+    if (toAir_ != false) {
+      output.writeBool(8, toAir_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -211,6 +230,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(7, intoCell_);
     }
+    if (toAir_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(8, toAir_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -244,6 +267,8 @@ private static final long serialVersionUID = 0L;
         != other.getArrivalTolerance()) return false;
     if (getIntoCell()
         != other.getIntoCell()) return false;
+    if (getToAir()
+        != other.getToAir()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -276,6 +301,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + INTO_CELL_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIntoCell());
+    hash = (37 * hash) + TO_AIR_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getToAir());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -424,6 +452,7 @@ private static final long serialVersionUID = 0L;
       allowPlaceScaffolding_ = false;
       arrivalTolerance_ = 0;
       intoCell_ = false;
+      toAir_ = false;
       return this;
     }
 
@@ -482,6 +511,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.intoCell_ = intoCell_;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.toAir_ = toAir_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -517,6 +549,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getIntoCell() != false) {
         setIntoCell(other.getIntoCell());
+      }
+      if (other.getToAir() != false) {
+        setToAir(other.getToAir());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -581,6 +616,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 56
+            case 64: {
+              toAir_ = input.readBool();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -919,6 +959,53 @@ private static final long serialVersionUID = 0L;
     public Builder clearIntoCell() {
       bitField0_ = (bitField0_ & ~0x00000040);
       intoCell_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean toAir_ ;
+    /**
+     * <pre>
+     * Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+     * ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+     * </pre>
+     *
+     * <code>bool to_air = 8;</code>
+     * @return The toAir.
+     */
+    @java.lang.Override
+    public boolean getToAir() {
+      return toAir_;
+    }
+    /**
+     * <pre>
+     * Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+     * ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+     * </pre>
+     *
+     * <code>bool to_air = 8;</code>
+     * @param value The toAir to set.
+     * @return This builder for chaining.
+     */
+    public Builder setToAir(boolean value) {
+
+      toAir_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+     * ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+     * </pre>
+     *
+     * <code>bool to_air = 8;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearToAir() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      toAir_ = false;
       onChanged();
       return this;
     }

@@ -226,9 +226,9 @@ public class IntentActuator {
     }
 
     private static boolean isAlreadyWalkingTo(AgentMotorFSM fsm, AgentIntent walk) {
-        com.civquest.mod.grpc.v1.Vec3 to = walk.getNavigate().getTarget();
-        return fsm.topMotor().filter(m -> m instanceof Move move && move.target() != null
-                && Math.abs(move.target().getX() - to.getX()) < 0.5 && Math.abs(move.target().getZ() - to.getZ()) < 0.5)
+        var nav = walk.getNavigate();
+        return fsm.topMotor().filter(m -> m instanceof Move move && (nav.getToAir() ? move.toAir() : move.target() != null
+                && Math.abs(move.target().getX() - nav.getTarget().getX()) < 0.5 && Math.abs(move.target().getZ() - nav.getTarget().getZ()) < 0.5))
                 .isPresent();
     }
 

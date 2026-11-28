@@ -180,6 +180,9 @@ message AgentStatus {
   string ground_block = 24;     // block id under the feet
   int32 frozen_ticks = 25;      // Entity#getTicksFrozen (damage begins at 140)
   repeated ItemStackProto equipment = 26; // worn armour and held items; slot = EquipmentSlot ordinal
+  // Eyes in water and no open way leads to air: the first block in the way of the nearest air,
+  // which the mod would break from within reach. Unset when open water leads to air (cq-cly).
+  BlockPosProto air_blocker = 27;
 }
 
 // FishingState reports the agent's fishing hook (Player#fishing): the bobber in the water and
@@ -385,6 +388,9 @@ message NavigateIntent {
   int32 arrival_tolerance = 6;
   // Arrive only at the centre of the target's own cell (standing under a trunk); tolerance is ignored.
   bool into_cell = 7;
+  // Swim to air by the mod's own route through the water (cq-cly); target and tolerance are
+  // ignored. Arrives once the eyes are out of the water; fails when no open way leads there.
+  bool to_air = 8;
 }
 
 message AttackIntent {

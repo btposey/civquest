@@ -114,6 +114,9 @@ func summarizeIntent(in *civquestv1.AgentIntent) string {
 	switch {
 	case in.GetNavigate() != nil:
 		n := in.GetNavigate()
+		if n.GetToAir() {
+			return "Navigate(to_air)"
+		}
 		tg := n.GetTarget()
 		return fmt.Sprintf("Navigate(x=%.1f z=%.1f)", tg.GetX(), tg.GetZ())
 	case in.GetAttack() != nil:

@@ -40,27 +40,31 @@ func scenarioDrownHoldsUntilAirRestored() replayScenario {
 		Name: "drown_holds_until_air_restored", Stage: StageBootstrap, Profession: "EXPLORER",
 		Steps: []replayStep{
 			{Frame: rf(100, 3000, withBlocks(treeColumn...)), Annotation: "dry: harvesting"},
-			{Frame: rf(110, 3000, withBlocks(treeColumn...), withBlocks(shore, water), withWater(true, true, 60), withDamage(d, 0)), Annotation: "submerged, air 20%, drown damage: emergency, swim to dry cell"},
+			{Frame: rf(110, 3000, withBlocks(treeColumn...), withBlocks(shore, water), withWater(true, true, 60), withDamage(d, 0)), Annotation: "submerged, air 20%, drown damage: emergency, swim to air"},
 			{Frame: rf(115, 3000, withBlocks(shore, water), withWater(true, true, 40)), Annotation: "no damage edge this frame: still held (old edge trigger popped here)"},
 			{Frame: rf(130, 3000, withBlocks(shore, water), withWater(true, true, 20), withDamage(d, 0)), Annotation: "periodic damage: held"},
-			{Frame: rf(145, 3000, withBlocks(shore, water), withWater(true, false, 120)), Annotation: "head above water but still in water: held"},
+			{Frame: rf(145, 3000, withBlocks(shore, water), withWater(true, false, 120)), Annotation: "head above water, air still low: held, wait"},
+			{Frame: rf(150, 3000, withBlocks(shore, water), withWater(true, false, 270)), Annotation: "air back, still in water: make for the shore"},
 			{Frame: rf(155, 3000, withPos(6.5, 65, 0.5), withBlocks(shore, water), withWater(false, false, 180)), Annotation: "on shore, air 60% < 80%: hold, no motion"},
 			{Frame: rf(170, 3000, withPos(6.5, 65, 0.5), withBlocks(treeColumn...), withWater(false, false, 270)), Annotation: "air restored: pop, routine resumes"},
 		},
 		Check: func(t *testing.T, tr []replayRecord) {
-			for i := 1; i <= 5; i++ {
+			for i := 1; i <= 6; i++ {
 				if tr[i].Stage != StageEmergency {
 					t.Fatalf("step %d must hold the emergency: %s", i, tr[i])
 				}
 			}
-			if !hasIntentPrefix(tr[1], "Navigate(x=6.5") {
-				t.Fatalf("expected swim to the dry shore cell: %s", tr[1])
+			if !hasIntentPrefix(tr[1], "Navigate(to_air)") {
+				t.Fatalf("expected the swim to air: %s", tr[1])
 			}
-			if len(tr[5].Intents) != 0 {
-				t.Fatalf("no motion while air regenerates on shore: %s", tr[5])
+			if !hasIntentPrefix(tr[5], "Navigate(x=6.5") {
+				t.Fatalf("expected the walk ashore: %s", tr[5])
 			}
-			if tr[6].Stage == StageEmergency {
-				t.Fatalf("expected resolution once air restored: %s", tr[6])
+			if len(tr[6].Intents) != 0 {
+				t.Fatalf("no motion while air regenerates on shore: %s", tr[6])
+			}
+			if tr[7].Stage == StageEmergency {
+				t.Fatalf("expected resolution once air restored: %s", tr[7])
 			}
 		},
 	}

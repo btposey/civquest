@@ -153,7 +153,7 @@ public class AgentMotorFSM {
     /** Checks if a navigation intent targets the same voxel as the topmost Move frame. */
     public boolean isSameNavigationTarget(NavigateIntent nav) {
         Vec3 current = motorStack.snapshot().stream()
-                .map(Frame::motor).filter(m -> m instanceof Move).map(m -> ((Move) m).target())
+                .map(Frame::motor).filter(m -> m instanceof Move move && move.target() != null).map(m -> ((Move) m).target())
                 .findFirst().orElse(null);
         if (nav == null || !nav.hasTarget()) {
             return current == null;

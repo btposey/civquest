@@ -609,39 +609,6 @@ type ReflexResult struct {
 	Intents         []*civquestv1.AgentIntent
 }
 
-func computeSurfaceTarget(selfPos *civquestv1.Vec3, blocks []*civquestv1.VisibleBlock) *civquestv1.Vec3 {
-	if selfPos == nil {
-		return &civquestv1.Vec3{X: 0, Y: 68, Z: 0}
-	}
-	bx := int32(math.Floor(selfPos.X))
-	bz := int32(math.Floor(selfPos.Z))
-	foundWater := false
-	maxWaterY := int32(math.Floor(selfPos.Y))
-
-	for _, b := range blocks {
-		if b == nil || b.Pos == nil || b.Pos.X != bx || b.Pos.Z != bz {
-			continue
-		}
-		if strings.Contains(strings.ToLower(b.BlockId), "water") {
-			if !foundWater || b.Pos.Y > maxWaterY {
-				maxWaterY = b.Pos.Y
-				foundWater = true
-			}
-		}
-	}
-
-	targetY := selfPos.Y + 4.0
-	if foundWater {
-		// Water surface sits at maxWaterY + 1; target surfaceY + 1 to clear the water column.
-		targetY = float64(maxWaterY) + 2.0
-	}
-	return &civquestv1.Vec3{
-		X: selfPos.X,
-		Y: targetY,
-		Z: selfPos.Z,
-	}
-}
-
 // EvaluateReflexes executes the deterministic System 1 Fight-or-Flight evaluation in <2ms on host CPU.
 // Emits AttackIntent, NavigateIntent, and UseItemIntent without invoking LLM tokens.
 func EvaluateReflexes(ctx ReflexContext) ReflexResult {
@@ -752,20 +719,10 @@ func EvaluateReflexes(ctx ReflexContext) ReflexResult {
 	}
 
 	if isDrowning {
-		surfaceTarget := computeSurfaceTarget(selfPos, ctx.Frame.InterestingBlocks)
 		res.ShouldAct = true
-		res.FleeTarget = surfaceTarget
-		res.Intents = append(res.Intents, &civquestv1.AgentIntent{
-			AgentId: ctx.AgentID,
-			Action: &civquestv1.AgentIntent_Navigate{
-				Navigate: &civquestv1.NavigateIntent{
-					Target:           surfaceTarget,
-					SpeedMultiplier:  1.5,
-					Sprint:           true,
-					ArrivalTolerance: 1,
-				},
-			},
-		})
+		if status.Submerged || isDrowningDamage(ctx.Frame) {
+			res.Intents = append(res.Intents, airIntent(ctx.AgentID))
+		}
 		if (foodLevel <= 6 || (isPanic && (foodLevel < 20 || selfHP < maxHP))) && ctx.CanEat {
 			if slot, found := FindBestFoodItem(inventory); found {
 				res.EatenFoodSlot = slot

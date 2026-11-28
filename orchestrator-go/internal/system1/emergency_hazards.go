@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	civquestv1 "github.com/btposey/civquest/orchestrator-go/internal/proto/v1"
+	"github.com/btposey/civquest/orchestrator-go/internal/system1/vertical"
 )
 
 const (
@@ -35,6 +36,12 @@ const (
 	emergencyLeaseTicks = int64(600)
 	// hazardNavReissueTicks re-issues the escape navigate this often (design budget).
 	hazardNavReissueTicks = int64(20)
+	// drownDigPace is how often the block in the way of the air is asked for again, and
+	// shoreTicks bounds the walk out of the water once the air is back (design budgets).
+	drownDigPace = int64(20)
+	shoreTicks   = int64(200)
+	// swimEyeHeight is the eye above the feet of a swimming body.
+	swimEyeHeight = 0.4
 )
 
 // airRatio returns remaining/max air, 1 when the frame carries no air telemetry.
@@ -50,7 +57,8 @@ func sustainedDrowning(f *civquestv1.TelemetryFrame) bool {
 	return f != nil && f.Status != nil && f.Status.Submerged && airRatio(f.Status) < drowningEntryAirRatio
 }
 
-// drowningResolved reports the agent is out of the water with air restored.
+// drowningResolved reports the agent is out of the water with air restored (leftAfloat is the
+// other end of a drowning).
 func drowningResolved(f *civquestv1.TelemetryFrame) bool {
 	if f == nil || f.Status == nil {
 		return true
@@ -144,18 +152,88 @@ func fireEscapeTarget(f *civquestv1.TelemetryFrame) *civquestv1.Vec3 {
 	return nil
 }
 
-// hazardEscapeIntents builds the navigate for a latched drowning/burning hazard. It returns
-// the (possibly unchanged) last target/tick so the caller can dedupe re-issues.
-func hazardEscapeIntent(agentID string, f *civquestv1.TelemetryFrame, drowning bool, lastTarget *civquestv1.Vec3, lastTick, tick int64) *civquestv1.AgentIntent {
-	var target *civquestv1.Vec3
-	if drowning {
-		target = dryStandTarget(f)
-		if target == nil && f != nil && f.Status != nil {
-			target = computeSurfaceTarget(f.Status.Position, f.InterestingBlocks)
-		}
-	} else {
-		target = fireEscapeTarget(f)
+// airIntent swims to air by the mod's own route, which knows the water where the brain's few
+// block facts do not: a walk to the top of a listed block drowned an agent under a ceiling,
+// each walk reported complete (cq-cly).
+func airIntent(agentID string) *civquestv1.AgentIntent {
+	return &civquestv1.AgentIntent{
+		AgentId: agentID,
+		Action: &civquestv1.AgentIntent_Navigate{Navigate: &civquestv1.NavigateIntent{
+			ToAir: true, SpeedMultiplier: 1.5, Sprint: true,
+		}},
 	}
+}
+
+// reachableAirBlocker is the block the mod reports in the way of the air, when it can be broken
+// from here whether the body stands or swims; nil otherwise.
+func reachableAirBlocker(ctx *FSMContext, tick int64) *civquestv1.BlockPosProto {
+	s := ctx.Frame.Status
+	at, pos := s.GetAirBlocker(), s.GetPosition()
+	if at == nil || pos == nil {
+		return nil
+	}
+	b := FindVisibleBlockAt(ctx.Frame, at.X, at.Y, at.Z)
+	if b == nil {
+		b = &civquestv1.VisibleBlock{Pos: at}
+	}
+	if ctx.State.unbreakable(b, tick) {
+		return nil
+	}
+	for _, eye := range [...]float64{swimEyeHeight, vertical.DefaultEyeHeight} {
+		if !vertical.ReachableAABB(vertical.Vec3{X: pos.X, Y: pos.Y, Z: pos.Z}, eye, vertical.DefaultReach,
+			vertical.Cell{X: int(at.X), Y: int(at.Y), Z: int(at.Z)}) {
+			return nil
+		}
+	}
+	return at
+}
+
+// drownIntent is what a drowning agent does with this frame: with its eyes under water it gets
+// to air, breaking what is in the way; with its head out and its air back it makes for dry land.
+// Otherwise it waits for its air.
+func (el *emergencyLocal) drownIntent(ctx *FSMContext, tick int64) *civquestv1.AgentIntent {
+	if ctx == nil || ctx.Frame == nil || ctx.Frame.Status == nil {
+		return nil
+	}
+	s := ctx.Frame.Status
+	pathing := s.NavigationState == civquestv1.NavigationState_NAVIGATION_STATE_PATHING
+	switch {
+	case s.Submerged:
+		if at := reachableAirBlocker(ctx, tick); at != nil {
+			if el.Dig == cellAt(at) && el.DigTick != 0 && tick-el.DigTick < drownDigPace {
+				return nil
+			}
+			el.Dig, el.DigTick = cellAt(at), tick
+			return &civquestv1.AgentIntent{AgentId: ctx.AgentID, Action: &civquestv1.AgentIntent_InteractBlock{
+				InteractBlock: &civquestv1.InteractBlockIntent{Pos: at, InteractionType: civquestv1.InteractBlockIntent_HARVEST_BREAK},
+			}}
+		}
+		if el.AirTick != 0 && (tick-el.AirTick < 5 || pathing && tick-el.AirTick < hazardNavReissueTicks) {
+			return nil
+		}
+		el.AirTick = tick
+		return airIntent(ctx.AgentID)
+	case s.IsInWater && airRatio(s) >= drowningResolvedAirRatio:
+		if el.Ashore == 0 {
+			el.Ashore = tick
+		}
+		return hazardWalkIntent(ctx.AgentID, ctx.Frame, dryStandTarget(ctx.Frame), el.LastFleeTarget, el.LastFleeTick, tick)
+	}
+	return nil
+}
+
+// leftAfloat reports a head out of water with its air back and no way ashore: none is known, or
+// the time for getting there is spent. The emergency is over; going ashore is other work's.
+func (el emergencyLocal) leftAfloat(f *civquestv1.TelemetryFrame, tick int64) bool {
+	if f == nil || f.Status == nil || f.Status.Submerged || airRatio(f.Status) < drowningResolvedAirRatio {
+		return false
+	}
+	return dryStandTarget(f) == nil || el.Ashore != 0 && tick-el.Ashore >= shoreTicks
+}
+
+// hazardWalkIntent is the walk away from a hazard to target, nil when there is none or it is
+// already under way: it is sent again no more often than hazardNavReissueTicks while pathing.
+func hazardWalkIntent(agentID string, f *civquestv1.TelemetryFrame, target, lastTarget *civquestv1.Vec3, lastTick, tick int64) *civquestv1.AgentIntent {
 	if target == nil {
 		return nil
 	}

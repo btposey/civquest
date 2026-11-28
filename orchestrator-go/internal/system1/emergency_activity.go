@@ -59,7 +59,13 @@ type emergencyLocal struct {
 	Reflexes    int // Java in-engine reflex notices routed to this frame
 	LastReflex  htpda.ReflexKind
 
-	Drowning        bool  // latched until drowningResolved
+	Drowning bool // latched until drowningResolved or leftAfloat
+	// AirTick is when the swim to air was last asked for, Dig and DigTick the block in its way
+	// last asked to be broken, and Ashore when the head came out with its air back.
+	AirTick         int64
+	Dig             blockCell
+	DigTick         int64
+	Ashore          int64
 	Burning         bool  // latched until the agent stops burning
 	LastHostileTick int64 // last tick an immediate hostile was present (0 never)
 	LastDamageTick  int64 // last tick combat damage landed (0 never)
@@ -224,8 +230,8 @@ func (el *emergencyLocal) observe(ctx *FSMContext, tick int64) {
 	if ctx.IsOnFire() {
 		el.Burning = true
 	}
-	if el.Drowning && drowningResolved(ctx.Frame) && !ctx.IsDrowning() {
-		el.Drowning = false
+	if el.Drowning && !ctx.IsDrowning() && (drowningResolved(ctx.Frame) || el.leftAfloat(ctx.Frame, tick)) {
+		el.Drowning, el.Ashore = false, 0
 	}
 	if el.Burning && !ctx.IsOnFire() {
 		el.Burning = false
@@ -293,14 +299,16 @@ func (el *emergencyLocal) reflexIntents(ctx *FSMContext, tick int64) []*civquest
 		}
 	}
 	if el.Drowning || (el.Burning && !ctx.HostilesPresent()) {
-		if el.Drowning && ctx.Frame != nil && ctx.Frame.Status != nil && !ctx.Frame.Status.IsInWater && !ctx.Frame.Status.Submerged {
-			return nil // on dry ground waiting for air to regenerate: do not move
+		var in *civquestv1.AgentIntent
+		if el.Drowning {
+			in = el.drownIntent(ctx, tick)
+		} else {
+			in = hazardWalkIntent(ctx.AgentID, ctx.Frame, fireEscapeTarget(ctx.Frame), el.LastFleeTarget, el.LastFleeTick, tick)
 		}
-		var out []*civquestv1.AgentIntent
-		if in := hazardEscapeIntent(ctx.AgentID, ctx.Frame, el.Drowning, el.LastFleeTarget, el.LastFleeTick, tick); in != nil {
-			out = append(out, in)
+		if in == nil {
+			return nil
 		}
-		return out
+		return []*civquestv1.AgentIntent{in}
 	}
 	if ctx == nil || ctx.Frame == nil || ctx.Frame.Status == nil {
 		return nil
