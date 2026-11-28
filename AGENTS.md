@@ -139,3 +139,31 @@ All issues use the prefix `cq-` (e.g., `cq-1`, `cq-epic-infra`).
 - **Go Development**: Use Go 1.25+. Format code with `gofmt` and verify tests with `go test ./...`.
 - **Protocol Buffers**: Regenerate stubs when modifying `proto/civquest/v1/civquest.proto` using `buf` or `protoc`.
 - **Non-Interactive Commands**: Always use `-f` and `-y` flags for file and shell operations (`rm -rf`, `cp -f`, etc.) to prevent blocking.
+
+<!-- gortex:communities:start -->
+## Community Skills
+
+| Area | Description | Explore |
+|------|-------------|---------|
+| System1 18 Dirs | 5463 symbols | `analyze(operation:"communities", id:"community-306")` |
+| Cmd Cq 34 Dirs | 4937 symbols | `analyze(operation:"communities", id:"community-403")` |
+| Db 17 Dirs | 3947 symbols | `analyze(operation:"communities", id:"community-394")` |
+| Grpc V1 8 Dirs | 3323 symbols | `analyze(operation:"communities", id:"community-3")` |
+| System1 10 Dirs Tick | 2937 symbols | `analyze(operation:"communities", id:"community-278")` |
+| Grpc V1 14 Dirs | 2021 symbols | `analyze(operation:"communities", id:"community-111")` |
+| System1 10 Dirs Int32 | 1936 symbols | `analyze(operation:"communities", id:"community-178")` |
+| Agent 11 Dirs | 1741 symbols | `analyze(operation:"communities", id:"community-239")` |
+| System1 20 Dirs | 1673 symbols | `analyze(operation:"communities", id:"community-318")` |
+| System2 13 Dirs | 1669 symbols | `analyze(operation:"communities", id:"community-409")` |
+| System1 7 Dirs Step | 1409 symbols | `analyze(operation:"communities", id:"community-238")` |
+| System1 13 Dirs | 1350 symbols | `analyze(operation:"communities", id:"community-397")` |
+| System1 15 Dirs | 1044 symbols | `analyze(operation:"communities", id:"community-157")` |
+| Blueprints 9 Dirs | 856 symbols | `analyze(operation:"communities", id:"community-169")` |
+| System1 14 Dirs | 771 symbols | `analyze(operation:"communities", id:"community-404")` |
+| Blueprints 14 Dirs | 661 symbols | `analyze(operation:"communities", id:"community-162")` |
+| System1 2 Dirs Getbool | 591 symbols | `analyze(operation:"communities", id:"community-242")` |
+| Agent 15 Dirs | 590 symbols | `analyze(operation:"communities", id:"community-164")` |
+| System1 Rf | 491 symbols | `analyze(operation:"communities", id:"community-277")` |
+| System1 7 Dirs After | 473 symbols | `analyze(operation:"communities", id:"community-408")` |
+
+<!-- gortex:communities:end -->
